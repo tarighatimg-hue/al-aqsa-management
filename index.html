@@ -6,27 +6,85 @@
 <title>AL-AQSA Management</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10151d;color:#fff;font-family:Arial,sans-serif}
-header{background:#192431;padding:24px;border-bottom:1px solid #b99a5b}
+body{
+ margin:0;background:#10151d;color:#fff;
+ font-family:Arial,sans-serif
+}
+header{
+ background:#192431;padding:24px;
+ border-bottom:1px solid #b99a5b
+}
 header h1{color:#d6b66f;margin:0}
 header p{color:#aab5c2}
-main{padding:22px;max-width:1100px;margin:auto}
-h2{color:#d6b66f}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
-.card{background:#1c2937;padding:25px;border-radius:14px;border:1px solid #344354}
-.card h3{color:#d6b66f;margin-top:0}
-.card p{color:#bdc7d2}
+.container{max-width:1100px;margin:auto;padding:25px}
+.panel{
+ background:#1c2937;padding:25px;border-radius:14px;
+ border:1px solid #344354;max-width:430px;margin:35px auto
+}
+input{
+ width:100%;padding:14px;margin:10px 0;
+ background:#10151d;color:white;
+ border:1px solid #526174;border-radius:8px
+}
+button{
+ padding:13px 20px;background:#d6b66f;
+ color:#10151d;border:0;border-radius:8px;
+ cursor:pointer;font-weight:bold
+}
+button:disabled{opacity:.5}
+.grid{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:15px
+}
+.card{
+ background:#1c2937;padding:25px;
+ border-radius:14px;border:1px solid #344354
+}
+.card h3{color:#d6b66f}
+#message{color:#f0c77a;line-height:1.7}
+[hidden]{display:none!important}
 footer{text-align:center;padding:30px;color:#aab5c2}
-@media(min-width:750px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:750px){
+ .grid{grid-template-columns:repeat(3,1fr)}
+}
 </style>
 </head>
 <body>
+
 <header>
 <h1>AL-AQSA</h1>
 <p>نظام الإدارة والحسابات المتكامل</p>
 </header>
-<main>
-<h2>لوحة التحكم الرئيسية</h2>
+
+<section id="loginPanel" class="panel">
+<h2 style="color:#d6b66f">تسجيل الدخول</h2>
+<p>أدخل بيانات حسابك للدخول إلى النظام.</p>
+
+<form id="loginForm">
+<input id="email" type="email"
+ placeholder="البريد الإلكتروني" required>
+
+<input id="password" type="password"
+ placeholder="كلمة المرور" required>
+
+<button id="loginButton" type="submit">
+دخول النظام
+</button>
+</form>
+
+<p id="message"></p>
+</section>
+
+<main id="appPanel" class="container" hidden>
+
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div>
+<h2 style="color:#d6b66f">لوحة التحكم الرئيسية</h2>
+<p id="welcome"></p>
+<p id="userRole"></p>
+</div>
+<button id="logoutButton" type="button">تسجيل الخروج</button>
+</div>
+
 <div class="grid">
 <div class="card"><h3>الموظفون</h3><p>إدارة بيانات العمال والموظفين</p></div>
 <div class="card"><h3>المرتبات</h3><p>إدارة الرواتب والاستحقاقات</p></div>
@@ -35,21 +93,116 @@ footer{text-align:center;padding:30px;color:#aab5c2}
 <div class="card"><h3>الديون</h3><p>متابعة الإجمالي والمتبقي</p></div>
 <div class="card"><h3>التقارير</h3><p>التقارير المالية والإدارية</p></div>
 </div>
+
 </main>
+
 <footer>AL-AQSA MANAGEMENT SYSTEM</footer>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-const SUPABASE_URL = "https://abxdrmlqhejltajtxnfd.supabase.co";
+const SUPABASE_URL =
+"https://abxdrmlqhejltajtxnfd.supabase.co";
 
-const SUPABASE_KEY = "sb_publishable_rkRFbGaR4JqwlgnxBtQ5og_V0ebavsNe";
+// ضع مفتاح sb_publishable الحالي هنا
+const SUPABASE_KEY = "ضع_مفتاحك_الحالي_هنا";
 
-const supabase = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
 );
 
-console.log("AL-AQSA: Supabase client initialized");
+const loginPanel = document.getElementById("loginPanel");
+const appPanel = document.getElementById("appPanel");
+const message = document.getElementById("message");
+
+async function showDashboard(user){
+
+ const {data: profile,error} = await db
+  .from("profiles")
+  .select("full_name, role")
+  .eq("id",user.id)
+  .maybeSingle();
+
+ if(error){
+  message.textContent =
+   "تعذر قراءة ملف المستخدم: " + error.message;
+  return;
+ }
+
+ if(!profile){
+  message.textContent =
+   "لم يتم العثور على ملف صلاحيات لهذا الحساب.";
+  return;
+ }
+
+ document.getElementById("welcome").textContent =
+  "مرحباً، " + profile.full_name;
+
+ const roles = {
+  owner:"المالك",
+  accountant:"المحاسب"
+ };
+
+ document.getElementById("userRole").textContent =
+  "صلاحيتك: " + (roles[profile.role] || profile.role);
+
+ loginPanel.hidden = true;
+ appPanel.hidden = false;
+}
+
+document.getElementById("loginForm")
+.addEventListener("submit",async function(e){
+
+ e.preventDefault();
+
+ const button = document.getElementById("loginButton");
+ button.disabled = true;
+ message.textContent = "جارٍ تسجيل الدخول...";
+
+ const email = document.getElementById("email").value;
+ const password = document.getElementById("password").value;
+
+ const {data,error} = await db.auth.signInWithPassword({
+  email,
+  password
+ });
+
+ if(error){
+  message.textContent =
+   "تعذر الدخول: " + error.message;
+ }else{
+  await showDashboard(data.user);
+ }
+
+ button.disabled = false;
+});
+
+document.getElementById("logoutButton")
+.addEventListener("click",async function(){
+
+ await db.auth.signOut();
+ appPanel.hidden = true;
+ loginPanel.hidden = false;
+ message.textContent = "تم تسجيل الخروج.";
+});
+
+async function checkSession(){
+
+ const {data,error} = await db.auth.getSession();
+
+ if(error){
+  message.textContent = error.message;
+  return;
+ }
+
+ if(data.session){
+  await showDashboard(data.session.user);
+ }
+}
+
+checkSession();
 </script>
+
 </body>
 </html>
