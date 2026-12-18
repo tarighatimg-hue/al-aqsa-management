@@ -87,14 +87,67 @@ footer{text-align:center;padding:30px;color:#aab5c2}
 </div>
 
 <div class="grid">
-<div class="card"><h3>الموظفون</h3><p>إدارة بيانات العمال والموظفين</p></div>
+<div class="card">
+    <h3>الموظفون</h3>
+    <p>إدارة بيانات العمال والموظفين</p>
+    <button type="button"
+    onclick="document.getElementById('employeesSection').hidden=false">
+        فتح قسم الموظفين
+    </button>
+</div>
 <div class="card"><h3>المرتبات</h3><p>إدارة الرواتب والاستحقاقات</p></div>
 <div class="card"><h3>الشركات</h3><p>إدارة الموردين وحساباتهم</p></div>
 <div class="card"><h3>المدفوعات</h3><p>متابعة المبالغ المسددة</p></div>
 <div class="card"><h3>الديون</h3><p>متابعة الإجمالي والمتبقي</p></div>
 <div class="card"><h3>التقارير</h3><p>التقارير المالية والإدارية</p></div>
 </div>
+<section id="employeesSection" class="panel"
+hidden style="max-width:100%;margin:25px 0">
 
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <h2 style="color:#d6b66f">إدارة الموظفين</h2>
+
+        <button type="button"
+        onclick="document.getElementById('employeesSection').hidden=true">
+            رجوع
+        </button>
+    </div>
+
+    <h3>بيانات الموظف الجديد</h3>
+
+    <div class="grid">
+        <div>
+            <label>اسم الموظف</label>
+            <input type="text" placeholder="الاسم الكامل">
+        </div>
+
+        <div>
+            <label>رقم الهاتف</label>
+            <input type="tel" placeholder="رقم الهاتف">
+        </div>
+
+        <div>
+            <label>الوظيفة</label>
+            <input type="text" placeholder="المسمى الوظيفي">
+        </div>
+
+        <div>
+            <label>تاريخ التعيين</label>
+            <input type="date">
+        </div>
+
+        <div>
+            <label>الراتب الأساسي</label>
+            <input type="number" min="0" step="0.01"
+            placeholder="الراتب بالدينار">
+        </div>
+    </div>
+
+    <p id="employeeNotice">
+        شاشة إدخال أولية. سيتم تفعيل الحفظ بعد ربطها بجدول العمال الموجود في قاعدة البيانات.
+    </p>
+
+</section>
 </main>
 
 <footer>AL-AQSA MANAGEMENT SYSTEM</footer>
