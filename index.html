@@ -578,7 +578,7 @@ document.getElementById("payrollEmployee")
     const selected = this.options[this.selectedIndex];
 
     document.getElementById("payrollBase").value =
-        selected.dataset.salary ?? "";
+        this.value ? (selected.dataset.salary || "") : "";
 
     calculatePayroll();
 });
