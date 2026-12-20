@@ -103,7 +103,14 @@ footer{text-align:center;padding:30px;color:#aab5c2}
         فتح إدارة المرتبات
     </button>
 </div>
-<div class="card"><h3>الشركات</h3><p>إدارة الموردين وحساباتهم</p></div>
+<div class="card">
+    <h3>الشركات</h3>
+    <p>إدارة الموردين وحساباتهم</p>
+    <button type="button"
+    onclick="document.getElementById('companiesSection').hidden=false">
+        فتح حسابات الشركات
+    </button>
+</div>
 <div class="card"><h3>المدفوعات</h3><p>متابعة المبالغ المسددة</p></div>
 <div class="card"><h3>الديون</h3><p>متابعة الإجمالي والمتبقي</p></div>
 <div class="card"><h3>التقارير</h3><p>التقارير المالية والإدارية</p></div>
@@ -206,6 +213,57 @@ hidden style="max-width:100%;margin:25px 0">
     <p id="payrollNotice">
         حساب أولي للمرتبات، وسيتم تفعيل الحفظ بعد ربط قاعدة البيانات.
     </p>
+</section>
+ <section id="companiesSection" class="panel"
+hidden style="max-width:100%;margin:25px 0">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <h2 style="color:#d6b66f">حسابات الشركات والموردين</h2>
+
+        <button type="button"
+        onclick="document.getElementById('companiesSection').hidden=true">
+            رجوع
+        </button>
+    </div>
+
+    <h3>بيانات الشركة</h3>
+
+    <div class="grid">
+        <div>
+            <label>اسم الشركة</label>
+            <input id="companyName" type="text"
+            placeholder="اسم الشركة">
+        </div>
+
+        <div>
+            <label>رقم الهاتف</label>
+            <input id="companyPhone" type="tel"
+            placeholder="رقم الهاتف">
+        </div>
+
+        <div>
+            <label>إجمالي الفواتير</label>
+            <input id="companyInvoices" type="number"
+            min="0" step="0.01" placeholder="0">
+        </div>
+
+        <div>
+            <label>إجمالي المدفوعات</label>
+            <input id="companyPayments" type="number"
+            min="0" step="0.01" placeholder="0">
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>المبلغ المتبقي على الشركة</h3>
+        <h2 id="companyRemaining">0.00 دينار</h2>
+    </div>
+
+    <p id="companyNotice">
+        حاسبة أولية لحسابات الشركات. الحفظ وكشف الحساب التفصيلي
+        سيتم تفعليهما بعد ربط قاعدة البيانات.
+    </p>
+
 </section>
 </main>
 
@@ -329,6 +387,28 @@ function calculatePayroll() {
 
 ["payrollBase", "payrollAdvance", "payrollDeduction"].forEach(id => {
     document.getElementById(id).addEventListener("input", calculatePayroll);
+});
+ function calculateCompanyBalance() {
+    const invoices =
+        Number(document.getElementById("companyInvoices").value) || 0;
+
+    const payments =
+        Number(document.getElementById("companyPayments").value) || 0;
+
+    const remaining = invoices - payments;
+
+    document.getElementById("companyRemaining").textContent =
+        remaining.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }) + " دينار";
+}
+
+["companyInvoices", "companyPayments"].forEach(id => {
+    document.getElementById(id).addEventListener(
+        "input",
+        calculateCompanyBalance
+    );
 });
 checkSession();
 </script>
