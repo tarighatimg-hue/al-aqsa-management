@@ -111,16 +111,30 @@ footer{text-align:center;padding:30px;color:#aab5c2}
         فتح حسابات الشركات
     </button>
 </div>
-<div class="card"><h3>المدفوعات</h3><p>متابعة المبالغ المسددة</p></div>
-<div class="card"><h3>الديون</h3><p>متابعة الإجمالي والمتبقي</p></div>
+<div class="card">
+    <h3>المدفوعات</h3>
+    <p>تسجيل ومتابعة الحركات المالية</p>
+    <button type="button"
+    onclick="document.getElementById('paymentsSection').hidden=false">
+        فتح المدفوعات
+    </button>
+</div>
+<div class="card">
+    <h3>الديون</h3>
+    <p>متابعة ديون الشركات والمبالغ المستحقة</p>
+    <button type="button"
+    onclick="document.getElementById('debtsSection').hidden=false">
+        فتح قسم الديون
+    </button>
+</div>
 <div class="card"><h3>التقارير</h3><p>التقارير المالية والإدارية</p></div>
 </div>
+
 <section id="employeesSection" class="panel"
 hidden style="max-width:100%;margin:25px 0">
 
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
         <h2 style="color:#d6b66f">إدارة الموظفين</h2>
-
         <button type="button"
         onclick="document.getElementById('employeesSection').hidden=true">
             رجوع
@@ -132,34 +146,30 @@ hidden style="max-width:100%;margin:25px 0">
     <div class="grid">
         <div>
             <label>اسم الموظف</label>
-            <input type="text" placeholder="الاسم الكامل">
+            <input id="workerName" type="text" placeholder="الاسم الكامل">
         </div>
-
         <div>
             <label>رقم الهاتف</label>
-            <input type="tel" placeholder="رقم الهاتف">
+            <input id="workerPhone" type="tel" placeholder="رقم الهاتف">
         </div>
-
         <div>
             <label>الوظيفة</label>
-            <input type="text" placeholder="المسمى الوظيفي">
+            <input id="workerJob" type="text" placeholder="المسمى الوظيفي">
         </div>
-
         <div>
             <label>تاريخ التعيين</label>
-            <input type="date">
+            <input id="workerHireDate" type="date">
         </div>
-
         <div>
             <label>الراتب الأساسي</label>
-            <input type="number" min="0" step="0.01"
-            placeholder="الراتب بالدينار">
+            <input id="workerSalary" type="number" min="0" step="0.01" placeholder="الراتب بالدينار">
         </div>
     </div>
 
-    <p id="employeeNotice">
-        شاشة إدخال أولية. سيتم تفعيل الحفظ بعد ربطها بجدول العمال الموجود في قاعدة البيانات.
-    </p>
+    <button id="saveWorkerButton" type="button">حفظ الموظف</button>
+    <p id="workerNotice">جاهز لإضافة موظف جديد.</p>
+
+</section>
 
 </section>
  <section id="payrollSection" class="panel"
@@ -262,6 +272,143 @@ hidden style="max-width:100%;margin:25px 0">
     <p id="companyNotice">
         حاسبة أولية لحسابات الشركات. الحفظ وكشف الحساب التفصيلي
         سيتم تفعليهما بعد ربط قاعدة البيانات.
+    </p>
+
+</section>
+ <section id="paymentsSection" class="panel"
+hidden style="max-width:100%;margin:25px 0">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <h2 style="color:#d6b66f">إدارة المدفوعات</h2>
+
+        <button type="button"
+        onclick="document.getElementById('paymentsSection').hidden=true">
+            رجوع
+        </button>
+    </div>
+
+    <h3>تسجيل حركة مالية جديدة</h3>
+
+    <div class="grid">
+        <div>
+            <label>نوع الحركة</label>
+            <select id="paymentType">
+                <option value="in">مبلغ مستلم</option>
+                <option value="out">مبلغ مدفوع</option>
+            </select>
+        </div>
+
+        <div>
+            <label>اسم الشركة أو الجهة</label>
+            <input id="paymentCompany" type="text"
+            placeholder="اسم الشركة">
+        </div>
+
+        <div>
+            <label>المبلغ بالدينار</label>
+            <input id="paymentAmount" type="number"
+            min="0" step="0.01" placeholder="0">
+        </div>
+
+        <div>
+            <label>تاريخ الحركة</label>
+            <input id="paymentDate" type="date">
+        </div>
+
+        <div>
+            <label>طريقة الدفع</label>
+            <select id="paymentMethod">
+                <option value="cash">نقداً</option>
+                <option value="bank">تحويل مصرفي</option>
+                <option value="other">أخرى</option>
+            </select>
+        </div>
+
+        <div>
+            <label>البيان</label>
+            <input id="paymentNote" type="text"
+            placeholder="تفاصيل الحركة">
+        </div>
+    </div>
+
+    <p id="paymentNotice">
+        نموذج أولي لتسجيل الحركات. لم يتم تفعيل الحفظ المالي بعد.
+    </p>
+
+</section>
+ <section id="debtsSection" class="panel"
+hidden style="max-width:100%;margin:25px 0">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <h2 style="color:#d6b66f">إدارة الديون وكشف الحساب</h2>
+
+        <button type="button"
+        onclick="document.getElementById('debtsSection').hidden=true">
+            رجوع
+        </button>
+    </div>
+
+    <h3>ملخص الديون</h3>
+
+    <div class="grid">
+
+        <div class="card">
+            <h3>إجمالي الديون</h3>
+            <h2 id="totalDebts">0.00 دينار</h2>
+        </div>
+
+        <div class="card">
+            <h3>إجمالي المدفوع</h3>
+            <h2 id="paidDebts">0.00 دينار</h2>
+        </div>
+
+        <div class="card">
+            <h3>المتبقي</h3>
+            <h2 id="remainingDebts">0.00 دينار</h2>
+        </div>
+
+    </div>
+
+    <h3>تسجيل دين جديد</h3>
+
+    <div class="grid">
+
+        <div>
+            <label>اسم الشركة أو الشخص</label>
+            <input id="debtName" type="text"
+            placeholder="الاسم">
+        </div>
+
+        <div>
+            <label>قيمة الدين</label>
+            <input id="debtAmount" type="number"
+            min="0" step="0.01" placeholder="0">
+        </div>
+
+        <div>
+            <label>المبلغ المدفوع</label>
+            <input id="debtPaid" type="number"
+            min="0" step="0.01" placeholder="0">
+        </div>
+
+        <div>
+            <label>تاريخ الدين</label>
+            <input id="debtDate" type="date">
+        </div>
+
+        <div>
+            <label>البيان</label>
+            <input id="debtNote" type="text"
+            placeholder="تفاصيل الدين">
+        </div>
+
+    </div>
+
+    <h3>المبلغ المتبقي</h3>
+    <h2 id="debtBalance">0.00 دينار</h2>
+
+    <p id="debtNotice">
+        واجهة أولية لإدارة الديون. لم يتم تفعيل الحفظ في قاعدة البيانات بعد.
     </p>
 
 </section>
@@ -410,6 +557,86 @@ function calculatePayroll() {
         calculateCompanyBalance
     );
 });
+function calculateDebtBalance() {
+
+    const amount =
+        Number(document.getElementById("debtAmount").value) || 0;
+
+    const paid =
+        Number(document.getElementById("debtPaid").value) || 0;
+
+    const balance = amount - paid;
+
+    document.getElementById("debtBalance").textContent =
+        balance.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }) + " دينار";
+
+}
+
+["debtAmount", "debtPaid"].forEach(id => {
+
+    document.getElementById(id).addEventListener(
+        "input",
+        calculateDebtBalance
+    );
+
+});
+
+document.getElementById("saveWorkerButton")
+.addEventListener("click", async function () {
+
+    const button = this;
+    const notice = document.getElementById("workerNotice");
+
+    const fullName = document.getElementById("workerName").value.trim();
+    const phone = document.getElementById("workerPhone").value.trim();
+    const jobTitle = document.getElementById("workerJob").value.trim();
+    const hireDate = document.getElementById("workerHireDate").value;
+    const salary = document.getElementById("workerSalary").value;
+
+    if (!fullName || salary === "" || Number(salary) < 0) {
+        notice.textContent = "يرجى إدخال اسم الموظف والراتب بصورة صحيحة.";
+        return;
+    }
+
+    const workerData = {
+        full_name: fullName,
+        basic_salary: Number(salary)
+    };
+
+    if (phone) workerData.phone = phone;
+    if (jobTitle) workerData.job_title = jobTitle;
+    if (hireDate) workerData.hire_date = hireDate;
+
+    button.disabled = true;
+    notice.textContent = "جارٍ حفظ بيانات الموظف...";
+
+    try {
+        const { error } = await db
+            .from("workers")
+            .insert(workerData);
+
+        if (error) {
+            notice.textContent = "تعذر الحفظ: " + error.message;
+        } else {
+            notice.textContent = "تم حفظ الموظف بنجاح.";
+
+            document.getElementById("workerName").value = "";
+            document.getElementById("workerPhone").value = "";
+            document.getElementById("workerJob").value = "";
+            document.getElementById("workerHireDate").value = "";
+            document.getElementById("workerSalary").value = "";
+        }
+
+    } catch (err) {
+        notice.textContent = "حدث خطأ في الاتصال: " + err.message;
+    }
+
+    button.disabled = false;
+});
+
 checkSession();
 </script>
 
