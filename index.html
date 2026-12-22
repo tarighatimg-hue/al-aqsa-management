@@ -222,11 +222,14 @@ hidden style="max-width:100%;margin:25px 0">
             min="0" step="0.01" placeholder="0">
         </div>
 
-        <div>
-            <label>السلف</label>
-            <input id="payrollAdvance" type="number"
-            min="0" step="0.01" placeholder="0">
-        </div>
+       <div>
+    <label>خصم السلف من المرتب</label>
+    <input id="payrollAdvance" type="number"
+    min="0" step="0.01" value="0">
+    <p id="advanceBalanceNotice">
+        رصيد السلف المتبقي: 0.00 دينار
+    </p>
+</div>
 
         <div>
             <label>الخصومات</label>
@@ -234,6 +237,37 @@ hidden style="max-width:100%;margin:25px 0">
             min="0" step="0.01" placeholder="0">
         </div>
     </div>
+  <hr style="border-color:#526174;margin:25px 0">
+
+<h3 style="color:#d6b66f">تسجيل سلفة جديدة</h3>
+
+<div class="grid">
+    <div>
+        <label>مبلغ السلفة</label>
+        <input id="newAdvanceAmount"
+        type="number" min="0.01" step="0.01"
+        placeholder="قيمة السلفة">
+    </div>
+
+    <div>
+        <label>تاريخ السلفة</label>
+        <input id="newAdvanceDate" type="date">
+    </div>
+
+    <div>
+        <label>ملاحظات</label>
+        <input id="newAdvanceNotes" type="text"
+        placeholder="سبب أو تفاصيل السلفة">
+    </div>
+</div>
+
+<button id="saveAdvanceButton" type="button">
+    تسجيل السلفة
+</button>
+
+<p id="advanceNotice"></p>
+
+<hr style="border-color:#526174;margin:25px 0">
 <div>
     <label>العمل الإضافي</label>
     <input id="payrollOvertime" type="number"
@@ -750,18 +784,104 @@ async function loadPayrollWorkers() {
         ? "تم تحميل الموظفين بنجاح."
         : "لا يوجد موظفون مسجلون.";
 }
+// تحميل رصيد السلف المتبقي للموظف
+async function loadWorkerAdvanceBalance(workerId) {
+    const notice = document.getElementById("advanceBalanceNotice");
 
-// عند اختيار الموظف
+    if (!workerId) {
+        notice.textContent = "رصيد السلف المتبقي: 0.00 دينار";
+        return;
+    }
+
+    const { data, error } = await db
+        .from("advances")
+        .select("amount, deducted_amount")
+        .eq("worker_id", workerId);
+
+    if (error) {
+        notice.textContent = "تعذر تحميل رصيد السلف: " + error.message;
+        return;
+    }
+
+    const remaining = (data || []).reduce((sum, item) =>
+        sum + Number(item.amount || 0) - Number(item.deducted_amount || 0), 0
+    );
+
+    notice.textContent =
+        "رصيد السلف المتبقي: " + money(remaining) + " دينار";
+}
+// عند اختيار الموظف وتحميل رصيد السلف
 document.getElementById("payrollEmployee")
-.addEventListener("change", function () {
+.addEventListener("change", async function () {
+
     const selected = this.options[this.selectedIndex];
 
     document.getElementById("payrollBase").value =
         this.value ? (selected.dataset.salary || "") : "";
 
-    calculatePayroll();
-});
+    document.getElementById("payrollAdvance").value = "0";
 
+    calculatePayroll();
+
+    await loadWorkerAdvanceBalance(this.value);
+});
+ // تسجيل سلفة جديدة للموظف
+document.getElementById("saveAdvanceButton")
+.addEventListener("click", async function () {
+
+    const button = this;
+    const notice = document.getElementById("advanceNotice");
+
+    const workerId = document.getElementById("payrollEmployee").value;
+    const amountValue = document.getElementById("newAdvanceAmount").value;
+    const amount = Number(amountValue);
+    const date = document.getElementById("newAdvanceDate").value;
+    const notes = document.getElementById("newAdvanceNotes").value.trim();
+
+    if (!workerId) {
+        notice.textContent = "يرجى اختيار الموظف أولاً.";
+        return;
+    }
+
+    if (
+        amountValue === "" ||
+        !Number.isFinite(amount) ||
+        amount <= 0
+    ) {
+        notice.textContent = "أدخل مبلغ سلفة صحيحاً أكبر من صفر.";
+        return;
+    }
+
+    button.disabled = true;
+    notice.textContent = "جارٍ تسجيل السلفة...";
+
+    try {
+        const { error } = await db.from("advances").insert({
+            worker_id: workerId,
+            amount: amount,
+            advance_date: date || localToday(),
+            notes: notes || null
+        });
+
+        if (error) {
+            notice.textContent = "تعذر تسجيل السلفة: " + error.message;
+            return;
+        }
+
+        notice.textContent = "تم تسجيل السلفة بنجاح.";
+
+        document.getElementById("newAdvanceAmount").value = "";
+        document.getElementById("newAdvanceDate").value = "";
+        document.getElementById("newAdvanceNotes").value = "";
+
+        await loadWorkerAdvanceBalance(workerId);
+
+    } catch (err) {
+        notice.textContent = "حدث خطأ: " + err.message;
+    } finally {
+        button.disabled = false;
+    }
+});
 // حساب صافي المرتب
 function calculatePayroll() {
     const base = Number(document.getElementById("payrollBase").value) || 0;
@@ -788,7 +908,8 @@ function calculatePayroll() {
     document.getElementById(id).addEventListener("input", calculatePayroll);
 });
 
-// حفظ المرتب في قاعدة البيانات
+
+// حفظ المرتب وربط خصومات السلف
 document.getElementById("savePayrollButton")
 .addEventListener("click", async function () {
     const button = this;
@@ -804,18 +925,16 @@ document.getElementById("savePayrollButton")
     const deduction = Number(document.getElementById("payrollDeduction").value) || 0;
     const paymentDate = document.getElementById("payrollPaymentDate").value;
 
-    if (!workerId) {
-        notice.textContent = "يرجى اختيار الموظف.";
+    if (!workerId || !monthValue) {
+        notice.textContent = "يرجى اختيار الموظف وتحديد شهر المرتب.";
         return;
     }
 
-    if (!monthValue) {
-        notice.textContent = "يرجى تحديد شهر المرتب.";
-        return;
-    }
-
-    if (baseValue === "" || !Number.isFinite(base) || base < 0 ||
-        overtime < 0 || advance < 0 || deduction < 0) {
+    if (
+        baseValue === "" ||
+        !Number.isFinite(base) || base < 0 ||
+        overtime < 0 || advance < 0 || deduction < 0
+    ) {
         notice.textContent = "يرجى التأكد من صحة المبالغ.";
         return;
     }
@@ -828,54 +947,49 @@ document.getElementById("savePayrollButton")
         return;
     }
 
-    const payrollData = {
-        worker_id: workerId,
-        period_month: month,
-        period_year: year,
-        base_amount: base,
-        overtime_amount: overtime,
-        deductions: deduction,
-        advances_deducted: advance,
-        net_amount: net
-    };
-
-    if (paymentDate) {
-        payrollData.payment_date = paymentDate;
-    }
-
     button.disabled = true;
     notice.textContent = "جارٍ حفظ المرتب...";
 
     try {
-       const { error } = await db
-    .from("payroll")
-    .upsert(payrollData, {
-        onConflict: "worker_id,period_month,period_year"
-    });
+        const { error } = await db.rpc("save_payroll_with_advances", {
+            p_worker_id: workerId,
+            p_period_month: month,
+            p_period_year: year,
+            p_base_amount: base,
+            p_overtime_amount: overtime,
+            p_deductions: deduction,
+            p_advances_deducted: advance,
+            p_payment_date: paymentDate || null
+        });
 
         if (error) {
-            notice.textContent = "تعذر الحفظ: " + error.message;
-        } else {
-            notice.textContent = "تم حفظ المرتب بنجاح. الحالة الافتراضية: معلّق.";
-
-            document.getElementById("payrollEmployee").value = "";
-            document.getElementById("payrollMonth").value = "";
-            document.getElementById("payrollBase").value = "";
-            document.getElementById("payrollOvertime").value = "0";
-            document.getElementById("payrollAdvance").value = "0";
-            document.getElementById("payrollDeduction").value = "0";
-            document.getElementById("payrollPaymentDate").value = "";
-
-            calculatePayroll();
+            notice.textContent = "تعذر حفظ المرتب: " + error.message;
+            return;
         }
+
+        notice.textContent = "تم حفظ المرتب وربط خصومات السلف بنجاح.";
+
+        document.getElementById("payrollEmployee").value = "";
+        document.getElementById("payrollMonth").value = "";
+        document.getElementById("payrollBase").value = "";
+        document.getElementById("payrollOvertime").value = "0";
+        document.getElementById("payrollAdvance").value = "0";
+        document.getElementById("payrollDeduction").value = "0";
+        document.getElementById("payrollPaymentDate").value = "";
+
+        document.getElementById("advanceBalanceNotice").textContent =
+            "رصيد السلف المتبقي: 0.00 دينار";
+
+        calculatePayroll();
+
     } catch (err) {
         notice.textContent = "خطأ في الاتصال: " + err.message;
-     } finally {
+    } finally {
         button.disabled = false;
     }
 });
 
-function calculateCompanyBalance() {
+    function calculateCompanyBalance() {
     const invoices =
         Number(document.getElementById("companyInvoices").value) || 0;
 
