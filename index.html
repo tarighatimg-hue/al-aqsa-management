@@ -128,6 +128,25 @@ onclick="openPayrollSection()">
     </button>
 </div>
 <div class="card"><h3>التقارير</h3><p>التقارير المالية والإدارية</p></div>
+ 
+<div class="card">
+    <h3>مصروفات المحل</h3>
+    <p>تسجيل ومتابعة مصروفات التشغيل</p>
+    <button onclick="openExpenses()">فتح المصروفات</button>
+</div>
+
+<div class="card">
+    <h3>التوالف</h3>
+    <p>تسجيل البضائع التالفة وقيمتها</p>
+    <button onclick="openWastage()">فتح التوالف</button>
+</div>
+
+<div class="card">
+    <h3>ديون الزبائن</h3>
+    <p>متابعة ديون الزبائن والدفعات</p>
+    <button onclick="openCustomerDebts()">فتح ديون الزبائن</button>
+</div>
+
 </div>
 
 <section id="employeesSection" class="panel"
@@ -426,6 +445,166 @@ hidden style="max-width:100%;margin:25px 0">
     </p>
 
 </section>
+ 
+<!-- قسم المصروفات -->
+<section id="expensesSection" class="panel"
+hidden style="max-width:100%;margin:25px 0">
+
+<h2 style="color:#d6b66f">مصروفات المحل</h2>
+<button onclick="closeNewSections()">رجوع</button>
+
+<div class="grid">
+<div>
+<label>نوع المصروف</label>
+<select id="expenseCategory">
+<option value="كهرباء ومياه">كهرباء ومياه</option>
+<option value="نظافة">نظافة</option>
+<option value="صيانة">صيانة</option>
+<option value="مشتريات تشغيلية">مشتريات تشغيلية</option>
+<option value="أخرى">أخرى</option>
+</select>
+</div>
+
+<div>
+<label>المبلغ</label>
+<input id="expenseAmount" type="number" min="0.01" step="0.01">
+</div>
+
+<div>
+<label>التاريخ</label>
+<input id="expenseDate" type="date">
+</div>
+
+<div>
+<label>البيان</label>
+<input id="expenseDescription" type="text" placeholder="تفاصيل المصروف">
+</div>
+</div>
+
+<button id="saveExpense">حفظ المصروف</button>
+<p id="expenseNotice"></p>
+<div id="expensesList"></div>
+</section>
+
+<!-- قسم التوالف -->
+<section id="wastageSection" class="panel"
+hidden style="max-width:100%;margin:25px 0">
+
+<h2 style="color:#d6b66f">توالف البضاعة</h2>
+<button onclick="closeNewSections()">رجوع</button>
+
+<div class="grid">
+<div>
+<label>اسم البضاعة</label>
+<input id="wasteProduct" type="text">
+</div>
+
+<div>
+<label>الكمية التالفة</label>
+<input id="wasteQuantity" type="number" min="0.01" step="0.01">
+</div>
+
+<div>
+<label>سعر الوحدة</label>
+<input id="wastePrice" type="number" min="0" step="0.01">
+</div>
+
+<div>
+<label>التاريخ</label>
+<input id="wasteDate" type="date">
+</div>
+
+<div>
+<label>سبب التلف</label>
+<input id="wasteReason" type="text">
+</div>
+</div>
+
+<h3>قيمة التالف: <span id="wasteTotal">0.00</span> دينار</h3>
+
+<button id="saveWastage">حفظ التالف</button>
+<p id="wasteNotice"></p>
+<div id="wastageList"></div>
+</section>
+
+<!-- قسم ديون الزبائن -->
+<section id="customerDebtsSection" class="panel"
+hidden style="max-width:100%;margin:25px 0">
+
+<h2 style="color:#d6b66f">ديون الزبائن</h2>
+<button onclick="closeNewSections()">رجوع</button>
+
+<div class="grid">
+<div>
+<label>اسم الزبون</label>
+<input id="customerName" type="text">
+</div>
+
+<div>
+<label>رقم الهاتف</label>
+<input id="customerPhone" type="tel">
+</div>
+
+<div>
+<label>قيمة الدين</label>
+<input id="customerAmount" type="number" min="0.01" step="0.01">
+</div>
+
+<div>
+<label>تاريخ الدين</label>
+<input id="customerDate" type="date">
+</div>
+
+<div>
+<label>ملاحظات</label>
+<input id="customerNotes" type="text">
+</div>
+</div>
+
+<button id="saveCustomerDebt">تسجيل الدين</button>
+<p id="customerDebtNotice"></p>
+
+<h3>سداد دين زبون</h3>
+<div class="grid">
+<div>
+<label>رقم الدين</label>
+<select id="customerDebtSelect">
+<option value="">اختر الزبون</option>
+</select>
+</div>
+
+<div>
+<label>المبلغ المستلم</label>
+<input id="customerPaymentAmount" type="number" min="0.01" step="0.01">
+</div>
+
+<div>
+<label>تاريخ السداد</label>
+<input id="customerPaymentDate" type="date">
+</div>
+</div>
+
+<button id="saveCustomerPayment">حفظ الدفعة</button>
+<p id="customerPaymentNotice"></p>
+
+<div class="grid">
+<div class="card">
+<h3>إجمالي الديون</h3>
+<h2 id="customerTotalDebts">0.00</h2>
+</div>
+<div class="card">
+<h3>المحصل</h3>
+<h2 id="customerTotalPaid">0.00</h2>
+</div>
+<div class="card">
+<h3>المتبقي</h3>
+<h2 id="customerTotalRemaining">0.00</h2>
+</div>
+</div>
+
+<div id="customerDebtsList"></div>
+</section>
+
 </main>
 
 <footer>AL-AQSA MANAGEMENT SYSTEM</footer>
@@ -797,6 +976,474 @@ document.getElementById("saveWorkerButton")
 
     button.disabled = false;
 });
+
+// ======================================
+// AL-AQSA: المصروفات والتوالف وديون الزبائن
+// ======================================
+
+function localToday() {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+        .toISOString().slice(0, 10);
+}
+
+function money(value) {
+    return (Number(value) || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function safeText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function (char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[char];
+    });
+}
+
+function closeNewSections() {
+    document.getElementById("expensesSection").hidden = true;
+    document.getElementById("wastageSection").hidden = true;
+    document.getElementById("customerDebtsSection").hidden = true;
+}
+
+function openExpenses() {
+    closeNewSections();
+    document.getElementById("expensesSection").hidden = false;
+    document.getElementById("expenseDate").value ||= localToday();
+    loadExpenses();
+}
+
+function openWastage() {
+    closeNewSections();
+    document.getElementById("wastageSection").hidden = false;
+    document.getElementById("wasteDate").value ||= localToday();
+    calculateWastage();
+    loadWastage();
+}
+
+function openCustomerDebts() {
+    closeNewSections();
+    document.getElementById("customerDebtsSection").hidden = false;
+    document.getElementById("customerDate").value ||= localToday();
+    document.getElementById("customerPaymentDate").value ||= localToday();
+    loadCustomerDebts();
+}
+
+// ---------- المصروفات ----------
+
+async function loadExpenses() {
+    const list = document.getElementById("expensesList");
+    list.textContent = "جارٍ تحميل المصروفات...";
+
+    const { data, error } = await db
+        .from("expenses")
+        .select("*")
+        .order("expense_date", { ascending: false });
+
+    if (error) {
+        list.textContent = "تعذر تحميل المصروفات: " + error.message;
+        return;
+    }
+
+    if (!data.length) {
+        list.textContent = "لا توجد مصروفات مسجلة حتى الآن.";
+        return;
+    }
+
+    let total = 0;
+
+    list.innerHTML = `
+        <h3>سجل المصروفات</h3>
+        <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;text-align:right">
+        <tr>
+            <th>التاريخ</th><th>النوع</th>
+            <th>المبلغ</th><th>البيان</th>
+        </tr>
+        ${data.map(item => {
+            total += Number(item.amount) || 0;
+            return `
+                <tr>
+                    <td>${safeText(item.expense_date)}</td>
+                    <td>${safeText(item.category)}</td>
+                    <td>${money(item.amount)}</td>
+                    <td>${safeText(item.description || "-")}</td>
+                </tr>`;
+        }).join("")}
+        </table></div>
+        <h3>إجمالي المصروفات: ${money(total)} دينار</h3>
+    `;
+}
+
+document.getElementById("saveExpense")
+.addEventListener("click", async function () {
+    const button = this;
+    const notice = document.getElementById("expenseNotice");
+
+    const category = document.getElementById("expenseCategory").value;
+    const amount = Number(document.getElementById("expenseAmount").value);
+    const date = document.getElementById("expenseDate").value;
+    const description = document.getElementById("expenseDescription").value.trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        notice.textContent = "أدخل مبلغاً صحيحاً أكبر من صفر.";
+        return;
+    }
+
+    button.disabled = true;
+    notice.textContent = "جارٍ حفظ المصروف...";
+
+    const { error } = await db.from("expenses").insert({
+        category,
+        amount,
+        expense_date: date || localToday(),
+        description: description || null
+    });
+
+    button.disabled = false;
+
+    if (error) {
+        notice.textContent = "تعذر الحفظ: " + error.message;
+        return;
+    }
+
+    notice.textContent = "تم حفظ المصروف بنجاح.";
+    document.getElementById("expenseAmount").value = "";
+    document.getElementById("expenseDescription").value = "";
+    await loadExpenses();
+});
+
+// ---------- التوالف ----------
+
+function calculateWastage() {
+    const quantity = Number(document.getElementById("wasteQuantity").value) || 0;
+    const price = Number(document.getElementById("wastePrice").value) || 0;
+
+    document.getElementById("wasteTotal").textContent =
+        money(quantity * price);
+}
+
+["wasteQuantity", "wastePrice"].forEach(id => {
+    document.getElementById(id).addEventListener("input", calculateWastage);
+});
+
+async function loadWastage() {
+    const list = document.getElementById("wastageList");
+    list.textContent = "جارٍ تحميل سجل التوالف...";
+
+    const { data, error } = await db
+        .from("wastage")
+        .select("*")
+        .order("wastage_date", { ascending: false });
+
+    if (error) {
+        list.textContent = "تعذر تحميل التوالف: " + error.message;
+        return;
+    }
+
+    if (!data.length) {
+        list.textContent = "لا توجد توالف مسجلة حتى الآن.";
+        return;
+    }
+
+    let totalLoss = 0;
+
+    list.innerHTML = `
+        <h3>سجل البضائع التالفة</h3>
+        <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;text-align:right">
+        <tr>
+            <th>التاريخ</th><th>البضاعة</th>
+            <th>الكمية</th><th>سعر الوحدة</th>
+            <th>قيمة التلف</th><th>السبب</th>
+        </tr>
+        ${data.map(item => {
+            totalLoss += Number(item.total_value) || 0;
+            return `
+                <tr>
+                    <td>${safeText(item.wastage_date)}</td>
+                    <td>${safeText(item.product_name)}</td>
+                    <td>${money(item.quantity)}</td>
+                    <td>${money(item.unit_price)}</td>
+                    <td>${money(item.total_value)}</td>
+                    <td>${safeText(item.reason || "-")}</td>
+                </tr>`;
+        }).join("")}
+        </table></div>
+        <h3>إجمالي قيمة التوالف: ${money(totalLoss)} دينار</h3>
+    `;
+}
+
+document.getElementById("saveWastage")
+.addEventListener("click", async function () {
+    const button = this;
+    const notice = document.getElementById("wasteNotice");
+
+    const product = document.getElementById("wasteProduct").value.trim();
+    const quantity = Number(document.getElementById("wasteQuantity").value);
+    const price = Number(document.getElementById("wastePrice").value);
+    const date = document.getElementById("wasteDate").value;
+    const reason = document.getElementById("wasteReason").value.trim();
+
+    if (!product || !Number.isFinite(quantity) || quantity <= 0 ||
+        !Number.isFinite(price) || price < 0) {
+        notice.textContent = "أدخل اسم البضاعة والكمية والسعر بصورة صحيحة.";
+        return;
+    }
+
+    const total = quantity * price;
+
+    button.disabled = true;
+    notice.textContent = "جارٍ حفظ بيانات التلف...";
+
+    const { error } = await db.from("wastage").insert({
+        product_name: product,
+        quantity,
+        unit_price: price,
+        total_value: total,
+        wastage_date: date || localToday(),
+        reason: reason || null
+    });
+
+    button.disabled = false;
+
+    if (error) {
+        notice.textContent = "تعذر الحفظ: " + error.message;
+        return;
+    }
+
+    notice.textContent = "تم تسجيل التالف بنجاح.";
+    document.getElementById("wasteProduct").value = "";
+    document.getElementById("wasteQuantity").value = "";
+    document.getElementById("wastePrice").value = "";
+    document.getElementById("wasteReason").value = "";
+    calculateWastage();
+    await loadWastage();
+});
+
+// ---------- ديون الزبائن ----------
+
+async function loadCustomerDebts() {
+    const list = document.getElementById("customerDebtsList");
+    const select = document.getElementById("customerDebtSelect");
+
+    list.textContent = "جارٍ تحميل ديون الزبائن...";
+    select.innerHTML = '<option value="">جارٍ تحميل الزبائن...</option>';
+
+    const [debtsResult, paymentsResult] = await Promise.all([
+        db.from("customer_debts").select("*").order("debt_date", { ascending: false }),
+        db.from("customer_debt_payments").select("*")
+    ]);
+
+    if (debtsResult.error) {
+        list.textContent = "تعذر تحميل الديون: " + debtsResult.error.message;
+        select.innerHTML = '<option value="">تعذر التحميل</option>';
+        return;
+    }
+
+    if (paymentsResult.error) {
+        list.textContent = "تعذر تحميل الدفعات: " + paymentsResult.error.message;
+        select.innerHTML = '<option value="">تعذر التحميل</option>';
+        return;
+    }
+
+    const debts = debtsResult.data || [];
+    const payments = paymentsResult.data || [];
+
+    let totalDebts = 0;
+    let totalPaid = 0;
+
+    const paidByDebt = {};
+
+    payments.forEach(payment => {
+        const id = String(payment.debt_id);
+        paidByDebt[id] = (paidByDebt[id] || 0) + Number(payment.amount || 0);
+        totalPaid += Number(payment.amount) || 0;
+    });
+
+    debts.forEach(debt => {
+        totalDebts += Number(debt.total_amount) || 0;
+    });
+
+    document.getElementById("customerTotalDebts").textContent =
+        money(totalDebts) + " دينار";
+
+    document.getElementById("customerTotalPaid").textContent =
+        money(totalPaid) + " دينار";
+
+    document.getElementById("customerTotalRemaining").textContent =
+        money(totalDebts - totalPaid) + " دينار";
+
+    select.innerHTML = '<option value="">اختر الزبون</option>';
+
+    debts.forEach(debt => {
+        const paid = paidByDebt[String(debt.id)] || 0;
+        const remaining = Number(debt.total_amount) - paid;
+
+        if (remaining > 0) {
+            const option = document.createElement("option");
+            option.value = debt.id;
+            option.textContent =
+                debt.customer_name + " — المتبقي " + money(remaining) + " دينار";
+            select.appendChild(option);
+        }
+    });
+
+    if (!debts.length) {
+        list.textContent = "لا توجد ديون زبائن مسجلة حتى الآن.";
+        return;
+    }
+
+    list.innerHTML = `
+        <h3>كشف حساب الزبائن</h3>
+        <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;text-align:right">
+        <tr>
+            <th>التاريخ</th><th>الزبون</th>
+            <th>الهاتف</th><th>إجمالي الدين</th>
+            <th>المسدد</th><th>المتبقي</th>
+        </tr>
+        ${debts.map(debt => {
+            const paid = paidByDebt[String(debt.id)] || 0;
+            const remaining = Number(debt.total_amount) - paid;
+
+            return `
+                <tr>
+                    <td>${safeText(debt.debt_date)}</td>
+                    <td>${safeText(debt.customer_name)}</td>
+                    <td>${safeText(debt.phone || "-")}</td>
+                    <td>${money(debt.total_amount)}</td>
+                    <td>${money(paid)}</td>
+                    <td>${money(remaining)}</td>
+                </tr>`;
+        }).join("")}
+        </table></div>
+    `;
+}
+
+// تسجيل دين جديد
+document.getElementById("saveCustomerDebt")
+.addEventListener("click", async function () {
+    const button = this;
+    const notice = document.getElementById("customerDebtNotice");
+
+    const name = document.getElementById("customerName").value.trim();
+    const phone = document.getElementById("customerPhone").value.trim();
+    const amount = Number(document.getElementById("customerAmount").value);
+    const date = document.getElementById("customerDate").value;
+    const notes = document.getElementById("customerNotes").value.trim();
+
+    if (!name || !Number.isFinite(amount) || amount <= 0) {
+        notice.textContent = "أدخل اسم الزبون وقيمة الدين بصورة صحيحة.";
+        return;
+    }
+
+    button.disabled = true;
+    notice.textContent = "جارٍ تسجيل الدين...";
+
+    const { error } = await db.from("customer_debts").insert({
+        customer_name: name,
+        phone: phone || null,
+        total_amount: amount,
+        debt_date: date || localToday(),
+        notes: notes || null
+    });
+
+    button.disabled = false;
+
+    if (error) {
+        notice.textContent = "تعذر تسجيل الدين: " + error.message;
+        return;
+    }
+
+    notice.textContent = "تم تسجيل دين الزبون بنجاح.";
+    document.getElementById("customerName").value = "";
+    document.getElementById("customerPhone").value = "";
+    document.getElementById("customerAmount").value = "";
+    document.getElementById("customerNotes").value = "";
+
+    await loadCustomerDebts();
+});
+
+// تسجيل دفعة من الزبون
+document.getElementById("saveCustomerPayment")
+.addEventListener("click", async function () {
+    const button = this;
+    const notice = document.getElementById("customerPaymentNotice");
+
+    const debtId = document.getElementById("customerDebtSelect").value;
+    const amount = Number(document.getElementById("customerPaymentAmount").value);
+    const date = document.getElementById("customerPaymentDate").value;
+
+    if (!debtId || !Number.isFinite(amount) || amount <= 0) {
+        notice.textContent = "اختر الزبون وأدخل مبلغ السداد بصورة صحيحة.";
+        return;
+    }
+
+    button.disabled = true;
+    notice.textContent = "جارٍ مراجعة الرصيد...";
+
+    const [debtResult, paymentsResult] = await Promise.all([
+        db.from("customer_debts")
+            .select("id, total_amount, customer_name")
+            .eq("id", debtId)
+            .single(),
+        db.from("customer_debt_payments")
+            .select("amount")
+            .eq("debt_id", debtId)
+    ]);
+
+    if (debtResult.error || paymentsResult.error) {
+        button.disabled = false;
+        notice.textContent = "تعذر مراجعة رصيد الزبون.";
+        return;
+    }
+
+    const alreadyPaid = (paymentsResult.data || []).reduce(
+        (sum, item) => sum + Number(item.amount || 0), 0
+    );
+
+    const remaining = Number(debtResult.data.total_amount) - alreadyPaid;
+
+    if (amount > remaining + 0.000001) {
+        button.disabled = false;
+        notice.textContent =
+            "المبلغ أكبر من المتبقي على الزبون: " + money(remaining) + " دينار.";
+        return;
+    }
+
+    notice.textContent = "جارٍ حفظ الدفعة...";
+
+    const { error } = await db.from("customer_debt_payments").insert({
+        debt_id: debtId,
+        amount,
+        payment_date: date || localToday()
+    });
+
+    button.disabled = false;
+
+    if (error) {
+        notice.textContent = "تعذر حفظ الدفعة: " + error.message;
+        return;
+    }
+
+    notice.textContent = "تم تسجيل دفعة الزبون بنجاح.";
+    document.getElementById("customerPaymentAmount").value = "";
+
+    await loadCustomerDebts();
+});
+
+// تجهيز التواريخ الافتراضية
+document.getElementById("expenseDate").value = localToday();
+document.getElementById("wasteDate").value = localToday();
+document.getElementById("customerDate").value = localToday();
+document.getElementById("customerPaymentDate").value = localToday();
 
 checkSession();
 </script>
