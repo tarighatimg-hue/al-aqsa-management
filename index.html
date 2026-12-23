@@ -374,7 +374,7 @@ hidden style="max-width:100%;margin:25px 0">
 </button>
 
 <p id="advanceNotice"></p>
-
+<div id="workerAdvancesList"></div>
 <hr style="border-color:#526174;margin:25px 0">
 <div>
     <label>العمل الإضافي</label>
@@ -886,6 +886,7 @@ async function loadPayrollWorkers() {
         ? "تم تحميل الموظفين بنجاح."
         : "لا يوجد موظفون مسجلون.";
 }
+
 // تحميل رصيد السلف المتبقي للموظف
 async function loadWorkerAdvanceBalance(workerId) {
     const notice = document.getElementById("advanceBalanceNotice");
@@ -912,7 +913,71 @@ async function loadWorkerAdvanceBalance(workerId) {
     notice.textContent =
         "رصيد السلف المتبقي: " + money(remaining) + " دينار";
 }
-// عند اختيار الموظف وتحميل رصيد السلف
+
+// تحميل سجل السلف التفصيلي للموظف
+async function loadWorkerAdvancesHistory(workerId) {
+    const list = document.getElementById("workerAdvancesList");
+
+    if (!workerId) {
+        list.innerHTML = "";
+        return;
+    }
+
+    list.textContent = "جارٍ تحميل سجل السلف...";
+
+    const { data, error } = await db
+        .from("advances")
+        .select("id, amount, advance_date, deducted_amount, notes")
+        .eq("worker_id", workerId)
+        .order("advance_date", { ascending: false });
+
+    if (error) {
+        list.textContent = "تعذر تحميل سجل السلف: " + error.message;
+        return;
+    }
+
+    if (!data.length) {
+        list.textContent = "لا توجد سلف مسجلة لهذا الموظف.";
+        return;
+    }
+
+    const total = data.reduce(
+        (sum, item) => sum + Number(item.amount || 0), 0
+    );
+
+    const deducted = data.reduce(
+        (sum, item) => sum + Number(item.deducted_amount || 0), 0
+    );
+
+    list.innerHTML = `
+        <h3>سجل سلف الموظف</h3>
+        <p>إجمالي السلف: ${money(total)} د.ل</p>
+        <p>المخصوم: ${money(deducted)} د.ل</p>
+        <p>المتبقي: ${money(total - deducted)} د.ل</p>
+        <div style="overflow-x:auto">
+        <table style="width:100%;text-align:right">
+        <tr>
+            <th>التاريخ</th>
+            <th>قيمة السلفة</th>
+            <th>المخصوم</th>
+            <th>المتبقي</th>
+            <th>الملاحظات</th>
+        </tr>
+        ${data.map(item => `
+            <tr>
+                <td>${safeText(item.advance_date)}</td>
+                <td>${money(item.amount)}</td>
+                <td>${money(item.deducted_amount)}</td>
+                <td>${money(Number(item.amount) - Number(item.deducted_amount || 0))}</td>
+                <td>${safeText(item.notes || "-")}</td>
+            </tr>
+        `).join("")}
+        </table>
+        </div>
+    `;
+}
+
+ // عند اختيار الموظف وتحميل رصيد السلف
 document.getElementById("payrollEmployee")
 .addEventListener("change", async function () {
 
@@ -926,6 +991,7 @@ document.getElementById("payrollEmployee")
     calculatePayroll();
 
     await loadWorkerAdvanceBalance(this.value);
+ await loadWorkerAdvancesHistory(this.value);
 });
  // تسجيل سلفة جديدة للموظف
 document.getElementById("saveAdvanceButton")
@@ -977,6 +1043,7 @@ document.getElementById("saveAdvanceButton")
         document.getElementById("newAdvanceNotes").value = "";
 
         await loadWorkerAdvanceBalance(workerId);
+     await loadWorkerAdvancesHistory(workerId);
 
     } catch (err) {
         notice.textContent = "حدث خطأ: " + err.message;
