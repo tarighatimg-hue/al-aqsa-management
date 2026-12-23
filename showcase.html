@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AL-AQSA Analytics | TH DIGITAL</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#10151d;color:#fff;
+ font-family:Arial,sans-serif;padding:25px
+}
+header{
+ background:#192431;border:1px solid #b99a5b;
+ border-radius:18px;padding:25px;margin-bottom:25px
+}
+h1{color:#d6b66f;margin:0 0 10px}
+.sub{color:#aaa}
+.grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+ gap:16px;margin-bottom:22px
+}
+.card{
+ background:#192431;border:1px solid #35404c;
+ border-radius:16px;padding:22px;text-align:center
+}
+.card h3{color:#bbb;font-size:15px}
+.value{font-size:30px;color:#d6b66f;font-weight:bold}
+.chart{
+ background:#192431;border:1px solid #35404c;
+ border-radius:16px;padding:20px;margin-bottom:20px;
+ min-height:300px
+}
+.chart h2{font-size:18px;color:#d6b66f}
+.status{font-size:13px;color:#aaa}
+.dot{
+ display:inline-block;width:10px;height:10px;
+ background:#e0aa4e;border-radius:50%;margin-left:7px
+}
+footer{text-align:center;color:#888;padding:20px}
+@media(max-width:600px){body{padding:12px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>AL-AQSA Analytics</h1>
+<div class="sub">لوحة التحليلات والإحصائيات الإدارية</div>
+<p class="status" id="status">
+<span class="dot"></span> جاري الاتصال بقاعدة البيانات...
+</p>
+</header>
+
+<section class="grid">
+<div class="card">
+<h3>إجمالي الموظفين</h3>
+<div class="value" id="workers">—</div>
+</div>
+<div class="card">
+<h3>إجمالي المصروفات</h3>
+<div class="value" id="expenses">—</div>
+</div>
+<div class="card">
+<h3>إجمالي السلفيات</h3>
+<div class="value" id="advances">—</div>
+</div>
+<div class="card">
+<h3>قيمة الهالك</h3>
+<div class="value" id="wastage">—</div>
+</div>
+<div class="card">
+<h3>ديون العملاء</h3>
+<div class="value" id="debts">—</div>
+</div>
+<div class="card">
+<h3>المبالغ المحصلة</h3>
+<div class="value" id="paid">—</div>
+</div>
+<div class="card">
+<h3>المتبقي من ديون العملاء</h3>
+<div class="value" id="remaining">—</div>
+</div>
+</section>
+
+<div class="chart">
+<h2>تحليل المصروفات والسلفيات والهالك</h2>
+<canvas id="mainChart"></canvas>
+</div>
+
+<div class="chart">
+<h2>مقارنة ديون العملاء والتحصيل</h2>
+<canvas id="debtChart"></canvas>
+</div>
+
+<footer>
+AL-AQSA Management · Developed by TH DIGITAL
+</footer>
+
+<script>
+const SUPABASE_URL = "https://abxdrmlqhejltajtxnfd.supabase.co";
+const SUPABASE_KEY = "sb_publishable_rkRFbGaR4JqwlgnxBtQ5og_V0ebavsN";
+
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+const money = n =>
+ new Intl.NumberFormat('ar-LY',{
+ maximumFractionDigits:2
+ }).format(n || 0) + " د.ل";
+
+async function readRows(table, columns="*"){
+ const {data,error}=await db.from(table).select(columns);
+ if(error) throw new Error(table + ": " + error.message);
+ return data || [];
+}
+
+async function loadDashboard(){
+ try{
+  const [
+   workers,
+   expenses,
+   advances,
+   wastage,
+   debts,
+   payments
+  ] = await Promise.all([
+   readRows("workers","id"),
+   readRows("expenses","amount"),
+   readRows("advances","amount,deducted_amount"),
+   readRows("wastage","total_value"),
+   readRows("customer_debts","id,total_amount"),
+   readRows("customer_debt_payments","debt_id,amount")
+  ]);
+
+  const sum=(rows,key)=>
+   rows.reduce((total,row)=>total+Number(row[key]||0),0);
+
+  const totalExpenses=sum(expenses,"amount");
+  const totalAdvances=sum(advances,"amount");
+  const totalWastage=sum(wastage,"total_value");
+  const totalDebts=sum(debts,"total_amount");
+  const totalPaid=sum(payments,"amount");
+  const remaining=Math.max(0,totalDebts-totalPaid);
+
+  document.getElementById("workers").textContent=workers.length;
+  document.getElementById("expenses").textContent=money(totalExpenses);
+  document.getElementById("advances").textContent=money(totalAdvances);
+  document.getElementById("wastage").textContent=money(totalWastage);
+  document.getElementById("debts").textContent=money(totalDebts);
+  document.getElementById("paid").textContent=money(totalPaid);
+  document.getElementById("remaining").textContent=money(remaining);
+
+  document.getElementById("status").innerHTML=
+   '<span style="color:#56d69a">● متصل بقاعدة البيانات بنجاح</span>';
+
+  new Chart(document.getElementById("mainChart"),{
+   type:"doughnut",
+   data:{
+    labels:["المصروفات","السلفيات","الهالك"],
+    datasets:[{
+     data:[totalExpenses,totalAdvances,totalWastage],
+     backgroundColor:["#d6b66f","#6486a6","#a66b58"],
+     borderWidth:0
+    }]
+   },
+   options:{responsive:true,plugins:{legend:{
+    labels:{color:"#fff"}
+   }}}
+  });
+
+  new Chart(document.getElementById("debtChart"),{
+   type:"bar",
+   data:{
+    labels:["إجمالي الديون","المحصل","المتبقي"],
+    datasets:[{
+     label:"القيمة بالدينار الليبي",
+     data:[totalDebts,totalPaid,remaining],
+     backgroundColor:["#d6b66f","#56a88a","#a66b58"]
+    }]
+   },
+   options:{
+    responsive:true,
+    scales:{
+     x:{ticks:{color:"#fff"}},
+     y:{beginAtZero:true,ticks:{color:"#fff"}}
+    },
+    plugins:{legend:{labels:{color:"#fff"}}}
+   }
+  });
+
+ }catch(error){
+  document.getElementById("status").innerHTML=
+   '<span style="color:#ff7777">تعذر تحميل البيانات: '+
+   error.message+'</span>';
+ }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
