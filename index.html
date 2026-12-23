@@ -886,8 +886,34 @@ async function loadPayrollWorkers() {
         ? "تم تحميل الموظفين بنجاح."
         : "لا يوجد موظفون مسجلون.";
 }
+// تحديث بيانات المرتب عند اختيار الموظف
+document.getElementById("payrollEmployee")
+.addEventListener("change", async function () {
 
+    const workerId = this.value;
+    const selected = this.options[this.selectedIndex];
+
+    document.getElementById("payrollBase").value =
+        selected && selected.dataset.salary
+            ? selected.dataset.salary
+            : "";
+
+    document.getElementById("payrollAdvance").value = "0";
+
+    calculatePayroll();
+
+    if (!workerId) {
+        document.getElementById("workerAdvancesList").innerHTML = "";
+        document.getElementById("advanceBalanceNotice").textContent =
+            "رصيد السلف المتبقي: 0.00 دينار";
+        return;
+    }
+
+    await loadWorkerAdvanceBalance(workerId);
+    await loadWorkerAdvancesHistory(workerId);
+});
 // تحميل رصيد السلف المتبقي للموظف
+
 async function loadWorkerAdvanceBalance(workerId) {
     const notice = document.getElementById("advanceBalanceNotice");
 
@@ -896,9 +922,9 @@ async function loadWorkerAdvanceBalance(workerId) {
         return;
     }
 
-    const { data, error } = await db
+    const { data: advances, error } = await db
         .from("advances")
-        .select("amount, deducted_amount")
+        .select("id, amount, deducted_amount")
         .eq("worker_id", workerId);
 
     if (error) {
@@ -906,13 +932,42 @@ async function loadWorkerAdvanceBalance(workerId) {
         return;
     }
 
-    const remaining = (data || []).reduce((sum, item) =>
-        sum + Number(item.amount || 0) - Number(item.deducted_amount || 0), 0
-    );
+    const ids = (advances || []).map(a => a.id);
+    let cashPayments = [];
+
+    if (ids.length) {
+        const { data, error: paymentError } = await db
+            .from("advance_cash_payments")
+            .select("advance_id, amount")
+            .in("advance_id", ids);
+
+        if (paymentError) {
+            notice.textContent =
+                "تعذر تحميل السداد النقدي: " + paymentError.message;
+            return;
+        }
+
+        cashPayments = data || [];
+    }
+
+    const cashByAdvance = {};
+
+    cashPayments.forEach(p => {
+        cashByAdvance[p.advance_id] =
+            (cashByAdvance[p.advance_id] || 0) + Number(p.amount || 0);
+    });
+
+    const remaining = (advances || []).reduce((sum, a) => {
+        return sum
+            + Number(a.amount || 0)
+            - Number(a.deducted_amount || 0)
+            - (cashByAdvance[a.id] || 0);
+    }, 0);
 
     notice.textContent =
         "رصيد السلف المتبقي: " + money(remaining) + " دينار";
 }
+
 
 // تحميل سجل السلف التفصيلي للموظف
 async function loadWorkerAdvancesHistory(workerId) {
@@ -936,74 +991,86 @@ async function loadWorkerAdvancesHistory(workerId) {
         return;
     }
 
-    if (!data.length) {
+    if (!data || !data.length) {
         list.textContent = "لا توجد سلف مسجلة لهذا الموظف.";
         return;
     }
 
+    const ids = data.map(a => a.id);
+
+    const { data: payments, error: paymentError } = await db
+        .from("advance_cash_payments")
+        .select("advance_id, amount")
+        .in("advance_id", ids);
+
+    if (paymentError) {
+        list.textContent =
+            "تعذر تحميل السداد النقدي: " + paymentError.message;
+        return;
+    }
+
+    const cashByAdvance = {};
+
+    (payments || []).forEach(p => {
+        cashByAdvance[p.advance_id] =
+            (cashByAdvance[p.advance_id] || 0) + Number(p.amount || 0);
+    });
+
     const total = data.reduce(
-        (sum, item) => sum + Number(item.amount || 0), 0
+        (sum, a) => sum + Number(a.amount || 0), 0
     );
 
-    const deducted = data.reduce(
-        (sum, item) => sum + Number(item.deducted_amount || 0), 0
+    const payrollPaid = data.reduce(
+        (sum, a) => sum + Number(a.deducted_amount || 0), 0
     );
+
+    const cashPaid = Object.values(cashByAdvance)
+        .reduce((sum, amount) => sum + amount, 0);
+
+    const remaining = total - payrollPaid - cashPaid;
 
     list.innerHTML = `
         <h3>سجل سلف الموظف</h3>
         <p>إجمالي السلف: ${money(total)} د.ل</p>
-        <p>المخصوم: ${money(deducted)} د.ل</p>
-        <p>المتبقي: ${money(total - deducted)} د.ل</p>
+        <p>المخصوم من المرتب: ${money(payrollPaid)} د.ل</p>
+        <p>المسدد نقداً: ${money(cashPaid)} د.ل</p>
+        <p>المتبقي: ${money(remaining)} د.ل</p>
+
         <div style="overflow-x:auto">
         <table style="width:100%;text-align:right">
         <tr>
             <th>التاريخ</th>
             <th>قيمة السلفة</th>
-            <th>المخصوم</th>
+            <th>خصم المرتب</th>
+            <th>السداد النقدي</th>
             <th>المتبقي</th>
             <th>الملاحظات</th>
         </tr>
-        ${data.map(item => `
-            <tr>
-                <td>${safeText(item.advance_date)}</td>
-                <td>${money(item.amount)}</td>
-                <td>${money(item.deducted_amount)}</td>
-                <td>${money(Number(item.amount) - Number(item.deducted_amount || 0))}</td>
-                <td>${safeText(item.notes || "-")}</td>
-            </tr>
-        `).join("")}
+
+        ${data.map(a => {
+            const amount = Number(a.amount || 0);
+            const deducted = Number(a.deducted_amount || 0);
+            const cash = cashByAdvance[a.id] || 0;
+            const balance = amount - deducted - cash;
+
+            return `
+                <tr>
+                    <td>${safeText(a.advance_date)}</td>
+                    <td>${money(amount)}</td>
+                    <td>${money(deducted)}</td>
+                    <td>${money(cash)}</td>
+                    <td>${money(balance)}</td>
+                    <td>${safeText(a.notes || "-")}</td>
+                </tr>
+            `;
+        }).join("")}
         </table>
         </div>
     `;
 }
 
- // عند اختيار الموظف وتحميل رصيد السلف
-document.getElementById("payrollEmployee")
-.addEventListener("change", async function () {
 
-    const selected = this.options[this.selectedIndex];
-
-    // تحميل الراتب الأساسي للموظف المختار
-    document.getElementById("payrollBase").value =
-        this.value ? (selected.dataset.salary || "") : "";
-
-    // تصفير حسابات الموظف السابق
-    document.getElementById("payrollAdvance").value = "0";
-    document.getElementById("payrollDeduction").value = "0";
-    document.getElementById("payrollOvertime").value = "0";
-
-    // تصفير بيانات السلفة الجديدة لتجنب تسجيلها لموظف آخر
-    document.getElementById("newAdvanceAmount").value = "";
-    document.getElementById("newAdvanceNotes").value = "";
-
-    // تحديث صافي المرتب فوراً
-    calculatePayroll();
-
-    // تحميل سلف الموظف المختار فقط
-    await loadWorkerAdvanceBalance(this.value);
-    await loadWorkerAdvancesHistory(this.value);
-});
- // تسجيل سلفة جديدة للموظف
+ // تسجيل سلفة جديدة
 document.getElementById("saveAdvanceButton")
 .addEventListener("click", async function () {
 
@@ -1011,21 +1078,16 @@ document.getElementById("saveAdvanceButton")
     const notice = document.getElementById("advanceNotice");
 
     const workerId = document.getElementById("payrollEmployee").value;
-    const amountValue = document.getElementById("newAdvanceAmount").value;
-    const amount = Number(amountValue);
+    const amount = Number(document.getElementById("newAdvanceAmount").value);
     const date = document.getElementById("newAdvanceDate").value;
     const notes = document.getElementById("newAdvanceNotes").value.trim();
 
     if (!workerId) {
-        notice.textContent = "يرجى اختيار الموظف أولاً.";
+        notice.textContent = "اختر الموظف أولاً.";
         return;
     }
 
-    if (
-        amountValue === "" ||
-        !Number.isFinite(amount) ||
-        amount <= 0
-    ) {
+    if (!Number.isFinite(amount) || amount <= 0) {
         notice.textContent = "أدخل مبلغ سلفة صحيحاً أكبر من صفر.";
         return;
     }
@@ -1034,12 +1096,15 @@ document.getElementById("saveAdvanceButton")
     notice.textContent = "جارٍ تسجيل السلفة...";
 
     try {
-        const { error } = await db.from("advances").insert({
-            worker_id: workerId,
-            amount: amount,
-            advance_date: date || localToday(),
-            notes: notes || null
-        });
+        const { error } = await db
+            .from("advances")
+            .insert({
+                worker_id: workerId,
+                amount: amount,
+                advance_date: date || localToday(),
+                deducted_amount: 0,
+                notes: notes || null
+            });
 
         if (error) {
             notice.textContent = "تعذر تسجيل السلفة: " + error.message;
@@ -1049,11 +1114,10 @@ document.getElementById("saveAdvanceButton")
         notice.textContent = "تم تسجيل السلفة بنجاح.";
 
         document.getElementById("newAdvanceAmount").value = "";
-        document.getElementById("newAdvanceDate").value = "";
         document.getElementById("newAdvanceNotes").value = "";
 
         await loadWorkerAdvanceBalance(workerId);
-     await loadWorkerAdvancesHistory(workerId);
+        await loadWorkerAdvancesHistory(workerId);
 
     } catch (err) {
         notice.textContent = "حدث خطأ: " + err.message;
