@@ -47,6 +47,52 @@ footer{text-align:center;padding:30px;color:#aab5c2}
 @media(min-width:750px){
  .grid{grid-template-columns:repeat(3,1fr)}
 }
+ /* AL-AQSA PROFESSIONAL DASHBOARD */
+.stats-grid{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:15px;
+ margin:25px 0;
+}
+.stat-card{
+ background:linear-gradient(145deg,#223246,#172331);
+ border:1px solid #526174;
+ border-radius:14px;
+ padding:20px;
+ box-shadow:0 5px 18px rgba(0,0,0,.18);
+}
+.stat-card p{
+ color:#aab5c2;
+ margin:0 0 12px;
+}
+.stat-card h2{
+ color:#d6b66f;
+ font-size:25px;
+ margin:0;
+}
+.analytics-panel{
+ background:#1c2937;
+ border:1px solid #344354;
+ border-radius:14px;
+ padding:22px;
+ margin:20px 0;
+}
+.analytics-panel h3{color:#d6b66f}
+.chart-container{
+ position:relative;
+ height:300px;
+}
+.stat-note{
+ color:#aab5c2;
+ font-size:12px;
+ margin-top:10px;
+}
+@media(max-width:750px){
+ .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat-card{padding:15px}
+ .stat-card h2{font-size:20px}
+ .chart-container{height:240px}
+}
 </style>
 </head>
 <body>
@@ -85,7 +131,69 @@ footer{text-align:center;padding:30px;color:#aab5c2}
 </div>
 <button id="logoutButton" type="button">تسجيل الخروج</button>
 </div>
+<section style="width:100%">
+<h2 style="color:#d6b66f">مؤشرات الأداء الرئيسية</h2>
+<p style="color:#aab5c2">ملخص مباشر للبيانات المسجلة في النظام</p>
 
+<div class="stats-grid">
+
+<div class="stat-card">
+<p>إجمالي الموظفين</p>
+<h2 id="statWorkers">—</h2>
+</div>
+
+<div class="stat-card">
+<p>إجمالي المصروفات</p>
+<h2 id="statExpenses">—</h2>
+</div>
+
+<div class="stat-card">
+<p>قيمة التوالف</p>
+<h2 id="statWastage">—</h2>
+</div>
+
+<div class="stat-card">
+<p>رصيد السلف المتبقي</p>
+<h2 id="statAdvances">—</h2>
+</div>
+
+<div class="stat-card">
+<p>إجمالي ديون الزبائن</p>
+<h2 id="statCustomerDebts">—</h2>
+</div>
+
+<div class="stat-card">
+<p>المبالغ المحصلة</p>
+<h2 id="statCustomerPaid">—</h2>
+</div>
+
+<div class="stat-card">
+<p>المتبقي على الزبائن</p>
+<h2 id="statCustomerRemaining">—</h2>
+</div>
+
+<div class="stat-card">
+<p>حالة الاتصال</p>
+<h2 id="statConnection" style="font-size:18px">جارٍ التحميل</h2>
+</div>
+
+</div>
+
+<div class="analytics-panel">
+<h3>تحليل المصروفات والتوالف</h3>
+<p style="color:#aab5c2">
+مقارنة شهرية للقيم المسجلة خلال آخر ستة أشهر
+</p>
+<div class="chart-container">
+<canvas id="aqsaChart"></canvas>
+</div>
+<p class="stat-note">
+البيانات المعروضة مستخرجة من سجلات قاعدة البيانات.
+</p>
+</div>
+
+<p id="analyticsNotice" style="color:#aab5c2"></p>
+</section>
 <div class="grid">
 <div class="card">
     <h3>الموظفون</h3>
@@ -644,7 +752,7 @@ hidden style="max-width:100%;margin:25px 0">
 <footer>AL-AQSA MANAGEMENT SYSTEM</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 const SUPABASE_URL =
 "https://abxdrmlqhejltajtxnfd.supabase.co";
@@ -692,9 +800,10 @@ async function showDashboard(user){
  document.getElementById("userRole").textContent =
   "صلاحيتك: " + (roles[profile.role] || profile.role);
 
- loginPanel.hidden = true;
- appPanel.hidden = false;
-}
+loginPanel.hidden = true;
+appPanel.hidden = false;
+
+await loadDashboardStats();
 
 document.getElementById("loginForm")
 .addEventListener("submit",async function(e){
@@ -1552,6 +1661,304 @@ document.getElementById("saveCustomerPayment")
 
     await loadCustomerDebts();
 });
+
+// ======================================
+// AL-AQSA PROFESSIONAL DASHBOARD
+// الإحصائيات والرسم البياني
+// ======================================
+
+let aqsaChart = null;
+
+// تحديث الأرقام في لوحة التحكم
+function setStat(id, value) {
+    document.getElementById(id).textContent = value;
+}
+
+// إنشاء قائمة آخر ستة أشهر
+function getLastSixMonths() {
+    const months = [];
+    const now = new Date();
+
+    for (let i = 5; i >= 0; i--) {
+        const date = new Date(
+            now.getFullYear(),
+            now.getMonth() - i,
+            1
+        );
+
+        months.push({
+            key: date.getFullYear() + "-" +
+                String(date.getMonth() + 1).padStart(2, "0"),
+            label: date.toLocaleDateString("ar", {
+                month: "short",
+                year: "numeric"
+            }),
+            expenses: 0,
+            wastage: 0
+        });
+    }
+
+    return months;
+}
+
+// تحديث الرسم البياني
+function updateAqsaChart(months) {
+    const canvas = document.getElementById("aqsaChart");
+
+    if (!canvas || typeof Chart === "undefined") {
+        return;
+    }
+
+    if (aqsaChart) {
+        aqsaChart.destroy();
+    }
+
+    aqsaChart = new Chart(canvas, {
+        type: "bar",
+
+        data: {
+            labels: months.map(m => m.label),
+
+            datasets: [
+                {
+                    label: "المصروفات",
+                    data: months.map(m => m.expenses),
+                    backgroundColor: "#d6b66f",
+                    borderRadius: 6
+                },
+                {
+                    label: "التوالف",
+                    data: months.map(m => m.wastage),
+                    backgroundColor: "#5b91b8",
+                    borderRadius: 6
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    labels: {
+                        color: "#ffffff"
+                    }
+                }
+            },
+
+            scales: {
+                x: {
+                    ticks: {
+                        color: "#ffffff"
+                    },
+                    grid: {
+                        color: "rgba(255,255,255,.08)"
+                    }
+                },
+
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: "#ffffff"
+                    },
+                    grid: {
+                        color: "rgba(255,255,255,.08)"
+                    }
+                }
+            }
+        }
+    });
+}
+
+// تحميل إحصائيات النظام من قاعدة البيانات
+async function loadDashboardStats() {
+    const connection = document.getElementById("statConnection");
+    const notice = document.getElementById("analyticsNotice");
+
+    if (!connection || !notice) {
+        return;
+    }
+
+    connection.textContent = "جارٍ التحميل...";
+    notice.textContent = "";
+
+    try {
+        const [
+            workersResult,
+            expensesResult,
+            wastageResult,
+            advancesResult,
+            debtsResult,
+            paymentsResult
+        ] = await Promise.all([
+
+            db.from("workers")
+                .select("id"),
+
+            db.from("expenses")
+                .select("amount, expense_date"),
+
+            db.from("wastage")
+                .select("total_value, wastage_date"),
+
+            db.from("advances")
+                .select("amount, deducted_amount"),
+
+            db.from("customer_debts")
+                .select("total_amount"),
+
+            db.from("customer_debt_payments")
+                .select("amount")
+        ]);
+
+        const results = [
+            workersResult,
+            expensesResult,
+            wastageResult,
+            advancesResult,
+            debtsResult,
+            paymentsResult
+        ];
+
+        const failed = results.find(result => result.error);
+
+        if (failed) {
+            connection.textContent = "يوجد خطأ";
+
+            notice.textContent =
+                "تعذر تحميل الإحصائيات: " +
+                failed.error.message;
+
+            return;
+        }
+
+        const workers = workersResult.data || [];
+        const expenses = expensesResult.data || [];
+        const wastage = wastageResult.data || [];
+        const advances = advancesResult.data || [];
+        const debts = debtsResult.data || [];
+        const payments = paymentsResult.data || [];
+
+        // إجمالي المصروفات
+        const totalExpenses = expenses.reduce(
+            (sum, item) =>
+                sum + Number(item.amount || 0),
+            0
+        );
+
+        // إجمالي التوالف
+        const totalWastage = wastage.reduce(
+            (sum, item) =>
+                sum + Number(item.total_value || 0),
+            0
+        );
+
+        // السلفيات المتبقية
+        const totalAdvances = advances.reduce(
+            (sum, item) =>
+                sum + Math.max(
+                    0,
+                    Number(item.amount || 0) -
+                    Number(item.deducted_amount || 0)
+                ),
+            0
+        );
+
+        // إجمالي ديون العملاء
+        const totalDebts = debts.reduce(
+            (sum, item) =>
+                sum + Number(item.total_amount || 0),
+            0
+        );
+
+        // إجمالي المبالغ المسددة
+        const totalPaid = payments.reduce(
+            (sum, item) =>
+                sum + Number(item.amount || 0),
+            0
+        );
+
+        // عرض الإحصائيات
+        setStat("statWorkers", workers.length);
+
+        setStat(
+            "statExpenses",
+            money(totalExpenses) + " د.ل"
+        );
+
+        setStat(
+            "statWastage",
+            money(totalWastage) + " د.ل"
+        );
+
+        setStat(
+            "statAdvances",
+            money(totalAdvances) + " د.ل"
+        );
+
+        setStat(
+            "statCustomerDebts",
+            money(totalDebts) + " د.ل"
+        );
+
+        setStat(
+            "statCustomerPaid",
+            money(totalPaid) + " د.ل"
+        );
+
+        setStat(
+            "statCustomerRemaining",
+            money(totalDebts - totalPaid) + " د.ل"
+        );
+
+        // تجهيز بيانات الرسم البياني
+        const months = getLastSixMonths();
+
+        expenses.forEach(item => {
+            const key = String(
+                item.expense_date || ""
+            ).slice(0, 7);
+
+            const month = months.find(
+                m => m.key === key
+            );
+
+            if (month) {
+                month.expenses += Number(item.amount || 0);
+            }
+        });
+
+        wastage.forEach(item => {
+            const key = String(
+                item.wastage_date || ""
+            ).slice(0, 7);
+
+            const month = months.find(
+                m => m.key === key
+            );
+
+            if (month) {
+                month.wastage += Number(item.total_value || 0);
+            }
+        });
+
+        updateAqsaChart(months);
+
+        connection.textContent = "متصل ✓";
+
+        notice.textContent =
+            "تم تحميل الإحصائيات من قاعدة البيانات بنجاح.";
+
+    } catch (error) {
+
+        connection.textContent = "غير متصل";
+
+        notice.textContent =
+            "حدث خطأ أثناء تحميل لوحة التحكم: " +
+            error.message;
+    }
+}
 
 // تجهيز التواريخ الافتراضية
 document.getElementById("expenseDate").value = localToday();
