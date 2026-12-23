@@ -983,15 +983,25 @@ document.getElementById("payrollEmployee")
 
     const selected = this.options[this.selectedIndex];
 
+    // تحميل الراتب الأساسي للموظف المختار
     document.getElementById("payrollBase").value =
         this.value ? (selected.dataset.salary || "") : "";
 
+    // تصفير حسابات الموظف السابق
     document.getElementById("payrollAdvance").value = "0";
+    document.getElementById("payrollDeduction").value = "0";
+    document.getElementById("payrollOvertime").value = "0";
 
+    // تصفير بيانات السلفة الجديدة لتجنب تسجيلها لموظف آخر
+    document.getElementById("newAdvanceAmount").value = "";
+    document.getElementById("newAdvanceNotes").value = "";
+
+    // تحديث صافي المرتب فوراً
     calculatePayroll();
 
+    // تحميل سلف الموظف المختار فقط
     await loadWorkerAdvanceBalance(this.value);
- await loadWorkerAdvancesHistory(this.value);
+    await loadWorkerAdvancesHistory(this.value);
 });
  // تسجيل سلفة جديدة للموظف
 document.getElementById("saveAdvanceButton")
