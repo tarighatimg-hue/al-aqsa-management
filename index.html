@@ -804,55 +804,48 @@ loginPanel.hidden = true;
 appPanel.hidden = false;
 
 await loadDashboardStats();
-
+}
 document.getElementById("loginForm")
-.addEventListener("submit",async function(e){
+.addEventListener("submit", async function(e) {
+    e.preventDefault();
 
- e.preventDefault();
+    message.textContent = "جاري تسجيل الدخول...";
 
- const button = document.getElementById("loginButton");
- button.disabled = true;
- message.textContent = "جارٍ تسجيل الدخول...";
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
 
- const email = document.getElementById("email").value;
- const password = document.getElementById("password").value;
+    const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password
+    });
 
- const {data,error} = await db.auth.signInWithPassword({
-  email,
-  password
- });
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
 
- if(error){
-  message.textContent =
-   "تعذر الدخول: " + error.message;
- }else{
-  await showDashboard(data.user);
- }
-
- button.disabled = false;
+    await showDashboard(data.user);
 });
 
 document.getElementById("logoutButton")
-.addEventListener("click",async function(){
-
- await db.auth.signOut();
- appPanel.hidden = true;
- loginPanel.hidden = false;
- message.textContent = "تم تسجيل الخروج.";
+.addEventListener("click", async function() {
+    await db.auth.signOut();
+    appPanel.hidden = true;
+    loginPanel.hidden = false;
+    message.textContent = "تم تسجيل الخروج.";
 });
 
-async function checkSession(){
+async function checkSession() {
+    const { data, error } = await db.auth.getSession();
 
- const {data,error} = await db.auth.getSession();
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
 
- if(error){
-  message.textContent = error.message;
-  return;
- }
-
- if(data.session){
-  await showDashboard(data.session.user);
- }
+    if (data.session) {
+        await showDashboard(data.session.user);
+    }
 }
 
 // فتح قسم المرتبات وتحميل الموظفين
