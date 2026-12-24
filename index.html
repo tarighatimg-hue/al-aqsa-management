@@ -1740,7 +1740,7 @@ async function loadCustomerDebts() {
     `;
 }
 
-// تسجيل دين جديد
+
 document.getElementById("saveCustomerDebt")
 .addEventListener("click", async function () {
     const button = this;
@@ -1758,24 +1758,79 @@ document.getElementById("saveCustomerDebt")
     }
 
     button.disabled = true;
-    notice.textContent = "جارٍ تسجيل الدين...";
+    notice.textContent = "جارٍ البحث عن حساب الزبون...";
 
-    const { error } = await db.from("customer_debts").insert({
-        customer_name: name,
-        phone: phone || null,
-        total_amount: amount,
-        debt_date: date || localToday(),
-        notes: notes || null
-    });
+    const { data: matches, error: searchError } = await db
+        .from("customer_debts")
+        .select("id, customer_name, phone, total_amount")
+        .eq("customer_name", name);
+
+    if (searchError) {
+        button.disabled = false;
+        notice.textContent = "تعذر البحث عن الزبون: " + searchError.message;
+        return;
+    }
+
+    let existing = null;
+
+    if (phone) {
+        existing = (matches || []).find(
+            item => (item.phone || "").trim() === phone
+        ) || null;
+    } else {
+        if (matches && matches.length > 1) {
+            button.disabled = false;
+            notice.textContent =
+                "يوجد أكثر من زبون بنفس الاسم. أدخل رقم الهاتف لتحديد الحساب الصحيح.";
+            return;
+        }
+
+        existing = matches && matches.length === 1
+            ? matches[0]
+            : null;
+    }
+
+    let error;
+
+    if (existing) {
+        const newTotal = Number(existing.total_amount) + amount;
+
+        notice.textContent = "جارٍ إضافة المبلغ إلى الدين السابق...";
+
+        ({ error } = await db
+            .from("customer_debts")
+            .update({ total_amount: newTotal })
+            .eq("id", existing.id));
+
+        if (!error) {
+            notice.textContent =
+                "تمت إضافة " + money(amount) +
+                " دينار إلى حساب " + existing.customer_name +
+                ". إجمالي الدين الآن: " + money(newTotal) + " دينار.";
+        }
+    } else {
+        notice.textContent = "جارٍ تسجيل حساب الزبون الجديد...";
+
+        ({ error } = await db.from("customer_debts").insert({
+            customer_name: name,
+            phone: phone || null,
+            total_amount: amount,
+            debt_date: date || localToday(),
+            notes: notes || null
+        }));
+
+        if (!error) {
+            notice.textContent = "تم تسجيل دين الزبون الجديد بنجاح.";
+        }
+    }
 
     button.disabled = false;
 
     if (error) {
-        notice.textContent = "تعذر تسجيل الدين: " + error.message;
+        notice.textContent = "تعذر حفظ الدين: " + error.message;
         return;
     }
 
-    notice.textContent = "تم تسجيل دين الزبون بنجاح.";
     document.getElementById("customerName").value = "";
     document.getElementById("customerPhone").value = "";
     document.getElementById("customerAmount").value = "";
@@ -1783,6 +1838,7 @@ document.getElementById("saveCustomerDebt")
 
     await loadCustomerDebts();
 });
+
 
 // تسجيل دفعة من الزبون
 document.getElementById("saveCustomerPayment")
