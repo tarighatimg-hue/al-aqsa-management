@@ -677,18 +677,32 @@ hidden style="max-width:100%;margin:25px 0">
 <button onclick="closeNewSections()">رجوع</button>
 
 <div class="grid">
-<div>
-<label>اسم الزبون</label>
-<input id="customerName" type="text">
-</div>
 
 <div>
+<label>نوع التسجيل</label>
+<select id="customerMode">
+<option value="new">زبون جديد</option>
+<option value="existing">زبون مسجل مسبقاً</option>
+</select>
+</div>
+
+<div id="customerNewFields">
+<label>اسم الزبون</label>
+<input id="customerName" type="text">
+
 <label>رقم الهاتف</label>
 <input id="customerPhone" type="tel">
 </div>
 
+<div id="customerExistingFields" hidden>
+<label>اختر الزبون المسجل</label>
+<select id="customerExistingSelect">
+<option value="">اختر الزبون</option>
+</select>
+</div>
+
 <div>
-<label>قيمة الدين</label>
+<label>قيمة الدين الجديد</label>
 <input id="customerAmount" type="number" min="0.01" step="0.01">
 </div>
 
@@ -701,6 +715,7 @@ hidden style="max-width:100%;margin:25px 0">
 <label>ملاحظات</label>
 <input id="customerNotes" type="text">
 </div>
+
 </div>
 
 <button id="saveCustomerDebt">تسجيل الدين</button>
@@ -1741,102 +1756,161 @@ async function loadCustomerDebts() {
 }
 
 
+
+// تحميل قائمة الزبائن المسجلين مسبقاً
+async function loadExistingCustomerOptions() {
+    const select = document.getElementById("customerExistingSelect");
+
+    select.innerHTML = '<option value="">جارٍ تحميل الزبائن...</option>';
+
+    const { data, error } = await db
+        .from("customer_debts")
+        .select("id, customer_name, phone, total_amount")
+        .order("customer_name");
+
+    if (error) {
+        select.innerHTML = '<option value="">تعذر تحميل الزبائن</option>';
+        document.getElementById("customerDebtNotice").textContent =
+            "تعذر تحميل الزبائن: " + error.message;
+        return;
+    }
+
+    select.innerHTML = '<option value="">اختر الزبون</option>';
+
+    (data || []).forEach(customer => {
+        const option = document.createElement("option");
+        option.value = customer.id;
+        option.textContent =
+            customer.customer_name +
+            (customer.phone ? " - " + customer.phone : "") +
+            " - إجمالي الدين: " + money(customer.total_amount);
+
+        select.appendChild(option);
+    });
+}
+
+// التبديل بين زبون جديد وزبون مسجل
+document.getElementById("customerMode")
+.addEventListener("change", async function () {
+    const existing = this.value === "existing";
+
+    document.getElementById("customerNewFields").hidden = existing;
+    document.getElementById("customerExistingFields").hidden = !existing;
+
+    if (existing) {
+        await loadExistingCustomerOptions();
+    }
+});
+
+// تسجيل دين جديد أو إضافته إلى حساب زبون سابق
 document.getElementById("saveCustomerDebt")
 .addEventListener("click", async function () {
     const button = this;
     const notice = document.getElementById("customerDebtNotice");
+    const mode = document.getElementById("customerMode").value;
 
-    const name = document.getElementById("customerName").value.trim();
-    const phone = document.getElementById("customerPhone").value.trim();
     const amount = Number(document.getElementById("customerAmount").value);
     const date = document.getElementById("customerDate").value;
     const notes = document.getElementById("customerNotes").value.trim();
 
-    if (!name || !Number.isFinite(amount) || amount <= 0) {
-        notice.textContent = "أدخل اسم الزبون وقيمة الدين بصورة صحيحة.";
+    if (!Number.isFinite(amount) || amount <= 0) {
+        notice.textContent = "أدخل قيمة الدين بصورة صحيحة.";
         return;
     }
 
     button.disabled = true;
-    notice.textContent = "جارٍ البحث عن حساب الزبون...";
+    notice.textContent = "جارٍ حفظ الدين...";
 
-    const { data: matches, error: searchError } = await db
-        .from("customer_debts")
-        .select("id, customer_name, phone, total_amount")
-        .eq("customer_name", name);
+    try {
+        let error = null;
 
-    if (searchError) {
-        button.disabled = false;
-        notice.textContent = "تعذر البحث عن الزبون: " + searchError.message;
-        return;
-    }
+        if (mode === "existing") {
+            const customerId =
+                document.getElementById("customerExistingSelect").value;
 
-    let existing = null;
+            if (!customerId) {
+                notice.textContent = "اختر الزبون المسجل أولاً.";
+                return;
+            }
 
-    if (phone) {
-        existing = (matches || []).find(
-            item => (item.phone || "").trim() === phone
-        ) || null;
-    } else {
-        if (matches && matches.length > 1) {
-            button.disabled = false;
-            notice.textContent =
-                "يوجد أكثر من زبون بنفس الاسم. أدخل رقم الهاتف لتحديد الحساب الصحيح.";
+            const { data: customer, error: searchError } = await db
+                .from("customer_debts")
+                .select("id, customer_name, total_amount")
+                .eq("id", customerId)
+                .single();
+
+            if (searchError) {
+                error = searchError;
+            } else {
+                const newTotal =
+                    Number(customer.total_amount || 0) + amount;
+
+                const result = await db
+                    .from("customer_debts")
+                    .update({ total_amount: newTotal })
+                    .eq("id", customerId);
+
+                error = result.error;
+
+                if (!error) {
+                    notice.textContent =
+                        "تمت إضافة " + money(amount) +
+                        " د.ل إلى حساب " + customer.customer_name +
+                        ". الإجمالي الجديد: " + money(newTotal) + " د.ل";
+                }
+            }
+
+        } else {
+            const name =
+                document.getElementById("customerName").value.trim();
+
+            const phone =
+                document.getElementById("customerPhone").value.trim();
+
+            if (!name) {
+                notice.textContent = "أدخل اسم الزبون.";
+                return;
+            }
+
+            const result = await db
+                .from("customer_debts")
+                .insert({
+                    customer_name: name,
+                    phone: phone || null,
+                    total_amount: amount,
+                    debt_date: date || localToday(),
+                    notes: notes || null
+                });
+
+            error = result.error;
+
+            if (!error) {
+                notice.textContent = "تم تسجيل الزبون الجديد بنجاح.";
+            }
+        }
+
+        if (error) {
+            notice.textContent = "تعذر الحفظ: " + error.message;
             return;
         }
 
-        existing = matches && matches.length === 1
-            ? matches[0]
-            : null;
-    }
+        document.getElementById("customerName").value = "";
+        document.getElementById("customerPhone").value = "";
+        document.getElementById("customerAmount").value = "";
+        document.getElementById("customerNotes").value = "";
+        document.getElementById("customerExistingSelect").value = "";
 
-    let error;
+        await loadCustomerDebts();
 
-    if (existing) {
-        const newTotal = Number(existing.total_amount) + amount;
-
-        notice.textContent = "جارٍ إضافة المبلغ إلى الدين السابق...";
-
-        ({ error } = await db
-            .from("customer_debts")
-            .update({ total_amount: newTotal })
-            .eq("id", existing.id));
-
-        if (!error) {
-            notice.textContent =
-                "تمت إضافة " + money(amount) +
-                " دينار إلى حساب " + existing.customer_name +
-                ". إجمالي الدين الآن: " + money(newTotal) + " دينار.";
+        if (mode === "existing") {
+            await loadExistingCustomerOptions();
         }
-    } else {
-        notice.textContent = "جارٍ تسجيل حساب الزبون الجديد...";
 
-        ({ error } = await db.from("customer_debts").insert({
-            customer_name: name,
-            phone: phone || null,
-            total_amount: amount,
-            debt_date: date || localToday(),
-            notes: notes || null
-        }));
-
-        if (!error) {
-            notice.textContent = "تم تسجيل دين الزبون الجديد بنجاح.";
-        }
+    } catch (err) {
+        notice.textContent = "حدث خطأ: " + err.message;
+    } finally {
+        button.disabled = false;
     }
-
-    button.disabled = false;
-
-    if (error) {
-        notice.textContent = "تعذر حفظ الدين: " + error.message;
-        return;
-    }
-
-    document.getElementById("customerName").value = "";
-    document.getElementById("customerPhone").value = "";
-    document.getElementById("customerAmount").value = "";
-    document.getElementById("customerNotes").value = "";
-
-    await loadCustomerDebts();
 });
 
 
