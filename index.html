@@ -1490,6 +1490,7 @@ function calculateWastage() {
     document.getElementById(id).addEventListener("input", calculateWastage);
 });
 
+
 async function loadWastage() {
     const list = document.getElementById("wastageList");
     list.textContent = "جارٍ تحميل سجل التوالف...";
@@ -1504,7 +1505,7 @@ async function loadWastage() {
         return;
     }
 
-    if (!data.length) {
+    if (!data || !data.length) {
         list.textContent = "لا توجد توالف مسجلة حتى الآن.";
         return;
     }
@@ -1516,12 +1517,17 @@ async function loadWastage() {
         <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;text-align:right">
         <tr>
-            <th>التاريخ</th><th>البضاعة</th>
-            <th>الكمية</th><th>سعر الوحدة</th>
-            <th>قيمة التلف</th><th>السبب</th>
+            <th>التاريخ</th>
+            <th>البضاعة</th>
+            <th>الكمية</th>
+            <th>سعر الوحدة</th>
+            <th>قيمة التلف</th>
+            <th>السبب</th>
+            <th>الإجراءات</th>
         </tr>
         ${data.map(item => {
             totalLoss += Number(item.total_value) || 0;
+
             return `
                 <tr>
                     <td>${safeText(item.wastage_date)}</td>
@@ -1530,59 +1536,109 @@ async function loadWastage() {
                     <td>${money(item.unit_price)}</td>
                     <td>${money(item.total_value)}</td>
                     <td>${safeText(item.reason || "-")}</td>
+                    <td style="white-space:nowrap">
+                        <button data-action="edit"
+                            data-id="${safeText(item.id)}"
+                            style="background:#b99a5b;color:#111;padding:7px">
+                            تعديل
+                        </button>
+                        <button data-action="delete"
+                            data-id="${safeText(item.id)}"
+                            style="background:#a83232;color:white;padding:7px">
+                            حذف
+                        </button>
+                    </td>
                 </tr>`;
         }).join("")}
         </table></div>
+
         <h3>إجمالي قيمة التوالف: ${money(totalLoss)} دينار</h3>
     `;
+
+    list.onclick = async function(event) {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+
+        const id = button.dataset.id;
+        const action = button.dataset.action;
+
+        if (action === "delete") {
+            if (!confirm("هل أنت متأكد من حذف سجل التلف؟")) return;
+
+            button.disabled = true;
+
+            const { error } = await db
+                .from("wastage")
+                .delete()
+                .eq("id", id);
+
+            if (error) {
+                alert("تعذر الحذف: " + error.message);
+                button.disabled = false;
+                return;
+            }
+
+            alert("تم حذف سجل التلف بنجاح.");
+        }
+
+        if (action === "edit") {
+            const item = data.find(x => String(x.id) === String(id));
+            if (!item) return;
+
+            const product = prompt("اسم البضاعة:", item.product_name);
+            if (product === null) return;
+
+            const quantityText = prompt("الكمية:", item.quantity);
+            if (quantityText === null) return;
+
+            const priceText = prompt("سعر الوحدة:", item.unit_price);
+            if (priceText === null) return;
+
+            const date = prompt("التاريخ (YYYY-MM-DD):", item.wastage_date);
+            if (date === null) return;
+
+            const reason = prompt("سبب التلف:", item.reason || "");
+            if (reason === null) return;
+
+            const quantity = Number(quantityText);
+            const price = Number(priceText);
+
+            if (!product.trim() ||
+                !Number.isFinite(quantity) || quantity <= 0 ||
+                !Number.isFinite(price) || price < 0 ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+                alert("تأكد من إدخال البيانات بصورة صحيحة.");
+                return;
+            }
+
+            button.disabled = true;
+
+            const { error } = await db
+                .from("wastage")
+                .update({
+                    product_name: product.trim(),
+                    quantity: quantity,
+                    unit_price: price,
+                    total_value: quantity * price,
+                    wastage_date: date,
+                    reason: reason.trim() || null
+                })
+                .eq("id", id);
+
+            if (error) {
+                alert("تعذر التعديل: " + error.message);
+                button.disabled = false;
+                return;
+            }
+
+            alert("تم تعديل سجل التلف بنجاح.");
+        }
+
+        await loadWastage();
+        calculateWastage();
+    };
 }
 
-document.getElementById("saveWastage")
-.addEventListener("click", async function () {
-    const button = this;
-    const notice = document.getElementById("wasteNotice");
-
-    const product = document.getElementById("wasteProduct").value.trim();
-    const quantity = Number(document.getElementById("wasteQuantity").value);
-    const price = Number(document.getElementById("wastePrice").value);
-    const date = document.getElementById("wasteDate").value;
-    const reason = document.getElementById("wasteReason").value.trim();
-
-    if (!product || !Number.isFinite(quantity) || quantity <= 0 ||
-        !Number.isFinite(price) || price < 0) {
-        notice.textContent = "أدخل اسم البضاعة والكمية والسعر بصورة صحيحة.";
-        return;
-    }
-
-    const total = quantity * price;
-
-    button.disabled = true;
-    notice.textContent = "جارٍ حفظ بيانات التلف...";
-
-    const { error } = await db.from("wastage").insert({
-        product_name: product,
-        quantity,
-        unit_price: price,
-        total_value: total,
-        wastage_date: date || localToday(),
-        reason: reason || null
-    });
-
-    button.disabled = false;
-
-    if (error) {
-        notice.textContent = "تعذر الحفظ: " + error.message;
-        return;
-    }
-
-    notice.textContent = "تم تسجيل التالف بنجاح.";
-    document.getElementById("wasteProduct").value = "";
-    document.getElementById("wasteQuantity").value = "";
-    document.getElementById("wastePrice").value = "";
-    document.getElementById("wasteReason").value = "";
-    calculateWastage();
-    await loadWastage();
-});
 
 // ---------- ديون الزبائن ----------
 
