@@ -2849,6 +2849,11 @@ async function loadCompanyAccountSummary() {
                     onclick="selectCompanyAccount('${company.id}')">
                     فتح كشف الحساب
                 </button>
+                <button type="button"
+    style="background:#a83232;color:white"
+    onclick="deleteCompanyAccount('${company.id}')">
+    حذف الشركة
+</button>
             </div>
         `;
     }).join("");
@@ -2874,6 +2879,40 @@ async function selectCompanyAccount(id) {
         });
 
     notice.textContent = "تم فتح كشف حساب الشركة بنجاح.";
+}
+ async function deleteCompanyAccount(id) {
+    const notice = document.getElementById("companySystemNotice");
+
+    if (!confirm("هل أنت متأكد من حذف هذه الشركة؟")) return;
+
+    try {
+        const { data, error: checkError } = await db
+            .from("company_transactions")
+            .select("id")
+            .eq("company_id", id)
+            .limit(1);
+
+        if (checkError) throw checkError;
+
+        if (data && data.length > 0) {
+            notice.textContent =
+                "لا يمكن حذف الشركة؛ لديها حركات مالية مسجلة.";
+            return;
+        }
+
+        const { error } = await db
+            .from("company_accounts")
+            .delete()
+            .eq("id", id);
+
+        if (error) throw error;
+
+        await loadCompanyAccounts();
+        notice.textContent = "تم حذف الشركة بنجاح.";
+
+    } catch (error) {
+        notice.textContent = "تعذر حذف الشركة: " + error.message;
+    }
 }
 async function deleteCompanyTransaction(id) {
 
