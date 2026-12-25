@@ -640,6 +640,125 @@ button {
     }
 }
 
+
+/* AL-AQSA visual refinement: balanced controls, navigation cards and chart placement */
+button {
+    min-height: 44px;
+    padding: 11px 18px;
+    border: 1px solid rgba(214,182,111,.58);
+    border-radius: 11px;
+    background: linear-gradient(135deg,#e6cb87 0%,#c7a65e 100%);
+    color: #111923;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .1px;
+    box-shadow: 0 5px 13px rgba(0,0,0,.18);
+    transition: transform .16s ease, box-shadow .16s ease, filter .16s ease, background .16s ease;
+}
+button:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(0,0,0,.24);
+}
+button:active:not(:disabled) { transform: translateY(0); }
+button:focus-visible {
+    outline: 2px solid #f1d99b;
+    outline-offset: 3px;
+}
+button:disabled { cursor: wait; box-shadow: none; }
+
+.header-actions {
+    gap: 10px !important;
+}
+.header-actions button { min-width: 132px; }
+.header-actions button:first-child {
+    background: linear-gradient(135deg,#263747,#1b2936);
+    color: #f0d99d;
+    border-color: #8e774b;
+}
+.header-actions button#installAppButton {
+    background: linear-gradient(135deg,#e6cb87,#c7a65e);
+    color: #111923;
+}
+.header-actions button#logoutButton {
+    background: #202a35;
+    color: #e8b4a9;
+    border-color: #79544e;
+    box-shadow: none;
+}
+.module-grid {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 17px;
+    margin: 24px 0 30px;
+}
+.module-grid .card {
+    display: flex;
+    flex-direction: column;
+    min-height: 178px;
+    padding: 20px;
+    border-radius: 16px;
+    background: linear-gradient(150deg,#202f3f 0%,#17232f 100%);
+    border: 1px solid #3b4c5d;
+    box-shadow: 0 8px 22px rgba(0,0,0,.16);
+    transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.module-grid .card:hover {
+    border-color: #9f8756;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(0,0,0,.23);
+}
+.module-grid .card h3 {
+    margin: 0 0 9px;
+    font-size: 17px;
+    line-height: 1.55;
+}
+.module-grid .card p {
+    flex: 1;
+    color: #c0ccd7;
+    font-size: 13px;
+    line-height: 1.8;
+    margin: 0 0 15px;
+}
+.module-grid .card button {
+    width: 100%;
+    min-height: 45px;
+    margin-top: auto;
+}
+.dashboard-lower { margin: 34px 0 30px; }
+.dashboard-lower-heading {
+    margin: 0 2px 15px;
+    padding: 0 3px;
+}
+.dashboard-lower-heading h2 {
+    color: #f2d99a;
+    font-size: 21px;
+    margin: 4px 0;
+}
+.dashboard-lower-heading p {
+    color: #b9c6d2;
+    font-size: 13px;
+    line-height: 1.8;
+    margin: 0;
+}
+.dashboard-lower .dashboard-chart-panel { margin-top: 0; }
+@media (max-width: 1050px) {
+    .module-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+    .module-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .module-grid .card { min-height: 170px; padding: 16px; }
+    .module-grid .card h3 { font-size: 15px; }
+    .module-grid .card p { font-size: 12px; }
+}
+@media (max-width: 420px) {
+    .header-actions { width: 100%; }
+    .header-actions button { flex: 1 1 100%; width: 100%; }
+    .module-grid { gap: 9px; }
+    .module-grid .card { padding: 13px 11px; min-height: 166px; }
+    .module-grid .card button { padding: 10px 7px; font-size: 12px; }
+    .dashboard-lower-heading h2 { font-size: 19px; }
+}
+
 </style>
 </head>
 <body>
@@ -796,28 +915,9 @@ button {
         </div>
     </div>
 
-    <div class="dashboard-chart-panel">
-        <div class="dashboard-chart-heading">
-            <div>
-                <span class="dashboard-eyebrow">FINANCIAL ACTIVITY</span>
-                <h3>الحركة المالية خلال آخر 6 أشهر</h3>
-                <p>مقارنة المصروفات والتوالف والتحصيلات ودفعات الموردين والمرتبات.</p>
-            </div>
-            <span class="dashboard-chart-tag">بيانات فعلية</span>
-        </div>
-        <div class="dashboard-chart-container">
-            <canvas id="aqsaChart"></canvas>
-        </div>
-        <p class="dashboard-footnote">
-            التحصيلات هنا تعني دفعات ديون الزبائن المسجلة، وليست مبيعات.
-            ولا يعرض النظام أرباحاً أو إيرادات مبيعات لعدم وجود سجل مبيعات مستقل.
-        </p>
-    </div>
-
-    <p id="analyticsNotice" class="dashboard-notice"></p>
 </section>
 
-<div class="grid">
+<div class="grid module-grid">
 <div class="card">
     <h3>الموظفون</h3>
     <p>إدارة بيانات العمال والموظفين</p>
@@ -875,6 +975,34 @@ onclick="
 </div>
 
 </div>
+
+<section class="dashboard-lower" aria-label="التحليل البياني">
+    <div class="dashboard-lower-heading">
+        <span class="dashboard-eyebrow">FINANCIAL ACTIVITY</span>
+        <h2>التحليل البياني</h2>
+        <p>بعد متابعة المؤشرات والأقسام، يمكنك مراجعة تفاصيل الحركة المالية.</p>
+    </div>
+    <div class="dashboard-chart-panel">
+        <div class="dashboard-chart-heading">
+            <div>
+                <span class="dashboard-eyebrow">FINANCIAL ACTIVITY</span>
+                <h3>الحركة المالية خلال آخر 6 أشهر</h3>
+                <p>مقارنة المصروفات والتوالف والتحصيلات ودفعات الموردين والمرتبات.</p>
+            </div>
+            <span class="dashboard-chart-tag">بيانات فعلية</span>
+        </div>
+        <div class="dashboard-chart-container">
+            <canvas id="aqsaChart"></canvas>
+        </div>
+        <p class="dashboard-footnote">
+            التحصيلات هنا تعني دفعات ديون الزبائن المسجلة، وليست مبيعات.
+            ولا يعرض النظام أرباحاً أو إيرادات مبيعات لعدم وجود سجل مبيعات مستقل.
+        </p>
+    </div>
+
+    <p id="analyticsNotice" class="dashboard-notice"></p>
+
+</section>
 
 <section id="employeesSection" class="panel"
 hidden style="max-width:100%;margin:25px 0">
