@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#10151d">
 <meta name="theme-color" content="#10151d">
 <title>AL-AQSA Analytics | TH DIGITAL</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -40,6 +42,7 @@ h1{margin:0;color:var(--gold);font-size:clamp(23px,3vw,31px);letter-spacing:.3px
  background:#121c26;border:1px solid var(--line);padding:10px;border-radius:13px
 }
 .controls label{font-size:13px;color:var(--muted)}
+.return-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 13px;border:1px solid var(--gold-border);border-radius:9px;color:var(--gold);text-decoration:none;font-size:13px;font-weight:700}
 input[type="month"]{
  min-height:42px;padding:8px 11px;border:1px solid #526171;border-radius:9px;
  background:#202d3b;color:#fff;font:inherit;color-scheme:dark
@@ -122,6 +125,7 @@ footer{text-align:center;color:#87919d;padding:25px 10px 8px;font-size:12px}
    </div>
   </div>
   <div class="controls">
+   <a class="return-link" href="./index.html">العودة إلى النظام</a>
    <label for="monthPicker">الفترة المراد تحليلها</label>
    <input type="month" id="monthPicker">
    <button type="button" id="refreshButton">تحديث البيانات</button>
@@ -396,7 +400,28 @@ document.getElementById("monthPicker").value = currentMonthValue();
 document.getElementById("monthPicker").max = currentMonthValue();
 document.getElementById("refreshButton").addEventListener("click",loadDashboard);
 document.getElementById("monthPicker").addEventListener("change",loadDashboard);
-loadDashboard();
+async function bootstrapAnalytics(){
+ try{
+  const {data:{session},error:sessionError}=await db.auth.getSession();
+  if(sessionError) throw sessionError;
+  if(!session){
+   setStatus("يرجى تسجيل الدخول أولاً؛ سيتم تحويلك إلى النظام.", "error");
+   window.location.replace("./index.html");
+   return;
+  }
+  const {data:profile,error:profileError}=await db.from("profiles")
+   .select("role").eq("id",session.user.id).maybeSingle();
+  if(profileError) throw profileError;
+  if(!profile || !["owner","accountant"].includes(profile.role)){
+   setStatus("هذا الحساب غير مخوّل لعرض تحليلات الأقصى.", "error");
+   return;
+  }
+  await loadDashboard();
+ }catch(error){
+  setStatus("تعذر التحقق من الدخول أو تحميل البيانات: "+error.message, "error");
+ }
+}
+bootstrapAnalytics();
 </script>
 </body>
 </html>
