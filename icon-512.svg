@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+ <rect width="512" height="512" rx="112" fill="#10151d"/>
+ <rect x="22" y="22" width="468" height="468" rx="92" fill="none" stroke="#d6b66f" stroke-width="13"/>
+ <path d="M112 355V226c0-80 65-145 144-145s144 65 144 145v129" fill="none" stroke="#d6b66f" stroke-width="21" stroke-linecap="round"/>
+ <path d="M165 355V230c0-50 41-91 91-91s91 41 91 91v125" fill="#192431" stroke="#d6b66f" stroke-width="10"/>
+ <text x="256" y="318" text-anchor="middle" font-family="Arial,sans-serif" font-size="98" font-weight="700" fill="#f1d99b">AQ</text>
+ <path d="M134 395h244" stroke="#d6b66f" stroke-width="13" stroke-linecap="round"/>
+ <text x="256" y="447" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" letter-spacing="8" font-weight="700" fill="#d6b66f">AL-AQSA</text>
+</svg>
