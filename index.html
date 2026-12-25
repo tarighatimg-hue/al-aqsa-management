@@ -879,9 +879,9 @@ async function loadPayrollWorkers() {
 
     const { data, error } = await db
         .from("workers")
-        .select("id, full_name, basic_salary")
-        .order("full_name");
-
+       .select("id, full_name, basic_salary, phone, job_title, hire_date")
+     .eq("is_active", true)
+.order("full_name");
     if (error) {
         select.innerHTML = '<option value="">تعذر تحميل الموظفين</option>';
         notice.textContent = "خطأ في تحميل الموظفين: " + error.message;
@@ -1341,7 +1341,7 @@ async function loadEmployees() {
             </button>
 
             <button type="button" data-delete-worker="${worker.id}">
-                حذف
+                أرشفة
             </button>
         </div>
     `).join("");
@@ -1366,19 +1366,46 @@ function editWorker(id) {
         "يمكنك الآن تعديل بيانات الموظف ثم الضغط على تحديث.";
 }
 
-// أزرار التعديل والحذف
-document.getElementById("workersList").addEventListener("click", function(event) {
+
+// أزرار التعديل وأرشفة الموظفين
+document.getElementById("workersList").addEventListener("click", async function(event) {
     const editButton = event.target.closest("[data-edit-worker]");
-    const deleteButton = event.target.closest("[data-delete-worker]");
+    const archiveButton = event.target.closest("[data-delete-worker]");
 
     if (editButton) {
         editWorker(editButton.dataset.editWorker);
+        return;
     }
 
-    if (deleteButton) {
-        alert("الحذف متوقف مؤقتاً حفاظاً على سجلات المرتبات والسلف.");
+    if (archiveButton) {
+        const id = archiveButton.dataset.deleteWorker;
+
+        if (!confirm("هل تريد أرشفة هذا الموظف؟ ستبقى سجلاته المالية محفوظة.")) {
+            return;
+        }
+
+        archiveButton.disabled = true;
+
+        const { error } = await db
+            .from("workers")
+            .update({ is_active: false })
+            .eq("id", id);
+
+        if (error) {
+            alert("تعذرت أرشفة الموظف: " + error.message);
+            archiveButton.disabled = false;
+            return;
+        }
+
+        alert("تمت أرشفة الموظف بنجاح.");
+        await loadEmployees();
+
+        if (typeof loadDashboardStats === "function") {
+            await loadDashboardStats();
+        }
     }
 });
+
 
 // حفظ موظف جديد أو تحديث موظف
 document.getElementById("saveWorkerButton")
