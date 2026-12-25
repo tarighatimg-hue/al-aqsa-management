@@ -549,6 +549,95 @@ button {
     }
 }
 
+
+/* Dashboard readability: larger, brighter text and clearer contrast */
+.dashboard-title p,
+.dashboard-group-heading p,
+.dashboard-chart-heading p {
+    color: #c6d1dc;
+    font-size: 15px;
+    line-height: 1.8;
+}
+.dashboard-eyebrow {
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+.dashboard-toolbar label {
+    color: #edf2f7;
+    font-size: 14px;
+    font-weight: 600;
+}
+.dashboard-toolbar input {
+    color: #ffffff;
+    font-size: 16px;
+}
+.dashboard-group-heading h3 {
+    color: #ffffff;
+    font-size: 19px;
+}
+.dashboard-stat-label {
+    color: #e0e7ee;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.65;
+}
+.dashboard-stat strong {
+    color: #ffffff;
+    font-size: clamp(21px, 2.2vw, 27px);
+}
+.dashboard-stat small {
+    color: #b8c5d2;
+    font-size: 12px;
+    line-height: 1.65;
+}
+.dashboard-chart-heading h3 {
+    color: #ffffff;
+    font-size: 20px;
+}
+.dashboard-chart-tag {
+    font-size: 12px;
+    font-weight: 600;
+}
+.dashboard-footnote,
+.dashboard-notice {
+    color: #c1ccd7;
+    font-size: 13px;
+    line-height: 1.9;
+}
+.connection-pill {
+    font-size: 13px;
+    font-weight: 600;
+}
+@media (max-width: 560px) {
+    .dashboard-title p,
+    .dashboard-group-heading p,
+    .dashboard-chart-heading p {
+        font-size: 13px;
+    }
+    .dashboard-group-heading h3 {
+        font-size: 17px;
+    }
+    .dashboard-stat-label {
+        color: #f0f4f8;
+        font-size: 13px;
+        line-height: 1.55;
+    }
+    .dashboard-stat strong {
+        font-size: clamp(18px, 5vw, 22px);
+    }
+    .dashboard-stat small {
+        color: #c2ceda;
+        font-size: 11px;
+    }
+    .dashboard-chart-heading h3 {
+        font-size: 18px;
+    }
+    .dashboard-footnote,
+    .dashboard-notice {
+        font-size: 12px;
+    }
+}
+
 </style>
 </head>
 <body>
@@ -3164,89 +3253,88 @@ function updateAqsaChart(months) {
     if (aqsaChart) aqsaChart.destroy();
 
     aqsaChart = new Chart(canvas, {
-        type: "line",
+        type: "bar",
         data: {
             labels: months.map(m => m.label),
             datasets: [
                 {
                     label: "مصروفات التشغيل",
                     data: months.map(m => m.expenses),
-                    borderColor: "#d6b66f",
-                    backgroundColor: "rgba(214,182,111,.10)",
-                    pointBackgroundColor: "#d6b66f",
-                    pointRadius: 3,
-                    pointHoverRadius: 5,
-                    borderWidth: 2,
-                    tension: .32
+                    backgroundColor: "#d6b66f",
+                    borderColor: "#e9cd88",
+                    borderWidth: 1,
+                    borderRadius: 5,
+                    maxBarThickness: 18
                 },
                 {
                     label: "التوالف",
                     data: months.map(m => m.wastage),
-                    borderColor: "#d98585",
-                    backgroundColor: "rgba(217,133,133,.08)",
-                    pointBackgroundColor: "#d98585",
-                    pointRadius: 3,
-                    pointHoverRadius: 5,
-                    borderWidth: 2,
-                    tension: .32
+                    backgroundColor: "#d98585",
+                    borderColor: "#efaaaa",
+                    borderWidth: 1,
+                    borderRadius: 5,
+                    maxBarThickness: 18
                 },
                 {
                     label: "تحصيلات الزبائن",
                     data: months.map(m => m.customerCollections),
-                    borderColor: "#65c895",
-                    backgroundColor: "rgba(101,200,149,.08)",
-                    pointBackgroundColor: "#65c895",
-                    pointRadius: 3,
-                    pointHoverRadius: 5,
-                    borderWidth: 2,
-                    tension: .32
+                    backgroundColor: "#65c895",
+                    borderColor: "#8be0b3",
+                    borderWidth: 1,
+                    borderRadius: 5,
+                    maxBarThickness: 18
                 },
                 {
                     label: "مدفوعات الموردين",
                     data: months.map(m => m.supplierPayments),
-                    borderColor: "#69a8dc",
-                    backgroundColor: "rgba(105,168,220,.08)",
-                    pointBackgroundColor: "#69a8dc",
-                    pointRadius: 3,
-                    pointHoverRadius: 5,
-                    borderWidth: 2,
-                    tension: .32
+                    backgroundColor: "#69a8dc",
+                    borderColor: "#94c5ec",
+                    borderWidth: 1,
+                    borderRadius: 5,
+                    maxBarThickness: 18
                 },
                 {
                     label: "المرتبات المصروفة",
                     data: months.map(m => m.payrollPayments),
-                    borderColor: "#a995dc",
-                    backgroundColor: "rgba(169,149,220,.08)",
-                    pointBackgroundColor: "#a995dc",
-                    pointRadius: 3,
-                    pointHoverRadius: 5,
-                    borderWidth: 2,
-                    tension: .32
+                    backgroundColor: "#a995dc",
+                    borderColor: "#c5b6ee",
+                    borderWidth: 1,
+                    borderRadius: 5,
+                    maxBarThickness: 18
                 }
             ]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            interaction: {
-                mode: "index",
-                intersect: false
+            datasets: {
+                bar: {
+                    categoryPercentage: 0.78,
+                    barPercentage: 0.84
+                }
             },
             plugins: {
                 legend: {
                     position: "bottom",
                     rtl: true,
                     labels: {
-                        color: "#d5dee7",
+                        color: "#f0f3f7",
                         usePointStyle: true,
-                        pointStyle: "circle",
-                        boxWidth: 7,
-                        padding: 16,
-                        font: { size: 10 }
+                        pointStyle: "rectRounded",
+                        boxWidth: 11,
+                        boxHeight: 11,
+                        padding: 17,
+                        font: {
+                            family: "Arial, sans-serif",
+                            size: 13,
+                            weight: "600"
+                        }
                     }
                 },
                 tooltip: {
                     rtl: true,
+                    titleFont: { family: "Arial, sans-serif", size: 13, weight: "bold" },
+                    bodyFont: { family: "Arial, sans-serif", size: 13 },
                     callbacks: {
                         label: function(context) {
                             return context.dataset.label + ": " +
@@ -3257,31 +3345,43 @@ function updateAqsaChart(months) {
             },
             scales: {
                 x: {
+                    stacked: false,
                     ticks: {
-                        color: "#aab8c7",
+                        color: "#eef2f6",
                         maxRotation: 0,
-                        minRotation: 0
+                        minRotation: 0,
+                        font: {
+                            family: "Arial, sans-serif",
+                            size: 12,
+                            weight: "600"
+                        }
                     },
                     grid: {
-                        color: "rgba(255,255,255,.045)"
+                        display: false
                     }
                 },
                 y: {
+                    stacked: false,
                     beginAtZero: true,
                     ticks: {
-                        color: "#aab8c7",
+                        color: "#d4dde6",
+                        font: {
+                            family: "Arial, sans-serif",
+                            size: 12
+                        },
                         callback: function(value) {
                             return Number(value).toLocaleString("en-US");
                         }
                     },
                     grid: {
-                        color: "rgba(255,255,255,.075)"
+                        color: "rgba(220,230,240,.13)"
                     }
                 }
             }
         }
     });
 }
+
 
 // تحميل إحصائيات النظام من قاعدة البيانات
 async function loadDashboardStats() {
