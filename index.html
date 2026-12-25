@@ -93,6 +93,198 @@ footer{text-align:center;padding:30px;color:#aab5c2}
  .stat-card h2{font-size:20px}
  .chart-container{height:240px}
 }
+
+/* ======================================
+   AL-AQSA RESPONSIVE LAYOUT
+   تحسين عرض الهاتف والكمبيوتر اللوحي
+====================================== */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+body {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+}
+.container,
+.panel,
+.card,
+.analytics-panel,
+.stat-card {
+    min-width: 0;
+}
+input,
+select,
+textarea {
+    max-width: 100%;
+}
+img,
+canvas,
+svg {
+    max-width: 100%;
+}
+table {
+    border-collapse: collapse;
+}
+th,
+td {
+    padding: 9px 8px;
+    vertical-align: top;
+    border-bottom: 1px solid rgba(170,181,194,.18);
+    overflow-wrap: anywhere;
+}
+button {
+    touch-action: manipulation;
+}
+@media (max-width: 750px) {
+    header {
+        padding: 17px 14px;
+    }
+    .container {
+        width: 100%;
+        padding: 14px;
+    }
+    .panel {
+        width: 100%;
+        max-width: 100% !important;
+        margin: 14px 0 !important;
+        padding: 16px;
+    }
+    .card,
+    .analytics-panel {
+        padding: 15px;
+    }
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+    .stat-card {
+        padding: 13px;
+        overflow-wrap: anywhere;
+    }
+    .stat-card p {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+    .stat-card h2 {
+        font-size: clamp(16px, 4vw, 20px);
+        overflow-wrap: anywhere;
+    }
+    .chart-container {
+        height: 230px;
+    }
+    input,
+    select,
+    textarea {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 11px;
+        font-size: 16px;
+    }
+    label {
+        display: block;
+        line-height: 1.6;
+    }
+    button {
+        min-height: 44px;
+        padding: 11px 14px;
+        max-width: 100%;
+        white-space: normal;
+        line-height: 1.4;
+    }
+    .grid > * {
+        min-width: 0;
+    }
+    .grid > .card > button,
+    .grid > .card button {
+        width: 100%;
+    }
+    #appPanel > div:first-child {
+        align-items: flex-start !important;
+    }
+    #appPanel > div:first-child > button {
+        min-width: 112px;
+    }
+    #simplePayrollHistory,
+    #simplePayrollAdvancesList,
+    #workersList,
+    #expensesList,
+    #wastageList,
+    #customerDebtsList,
+    #companyTransactionsList,
+    #companyAccountsList {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
+@media (max-width: 560px) {
+    .container {
+        padding: 10px;
+    }
+    .panel {
+        padding: 13px;
+    }
+    .grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 10px;
+    }
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .stat-card {
+        padding: 10px;
+        border-radius: 11px;
+    }
+    .stat-card h2 {
+        font-size: 17px;
+    }
+    .card,
+    .analytics-panel {
+        padding: 13px;
+    }
+    h1 {
+        font-size: 23px;
+    }
+    h2 {
+        font-size: 20px;
+    }
+    h3 {
+        font-size: 16px;
+    }
+    #simplePayrollNet {
+        font-size: 28px;
+        overflow-wrap: anywhere;
+    }
+    .chart-container {
+        height: 205px;
+    }
+    table {
+        min-width: 560px;
+        font-size: 13px;
+    }
+    th,
+    td {
+        padding: 8px 7px;
+    }
+    #loginPanel {
+        width: calc(100% - 20px);
+        margin: 18px 10px !important;
+    }
+}
+@media (min-width: 561px) and (max-width: 750px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media print {
+    body {
+        overflow: visible !important;
+    }
+}
+
 </style>
 </head>
 <body>
