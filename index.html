@@ -781,6 +781,27 @@ button:disabled { cursor: wait; box-shadow: none; }
  .module-grid .card{min-height:170px;}
 }
 
+
+/* Better section navigation and supplier print controls */
+.panel { scroll-margin-top: 18px; }
+.company-statement-heading {
+    display:flex;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:12px;margin:18px 0 10px;
+}
+.print-statement-button {
+    min-height:42px;background:linear-gradient(135deg,#e6cb87,#c7a65e);
+}
+.small-print-button {
+    min-height:34px;padding:7px 10px;margin-inline-end:5px;
+    background:linear-gradient(135deg,#e6cb87,#c7a65e);font-size:12px;
+}
+.company-print-hint { color:#aebdca;font-size:12px; }
+@media(max-width:600px) {
+    .company-statement-heading { align-items:stretch; }
+    .company-statement-heading button { width:100%; }
+    .company-print-hint { width:100%; }
+}
+
 </style>
 </head>
 <body>
@@ -834,7 +855,7 @@ button:disabled { cursor: wait; box-shadow: none; }
     <h3>الموظفون</h3>
     <p>إدارة بيانات العمال والموظفين</p>
    <button type="button"
-onclick="document.getElementById('employeesSection').hidden=false; loadEmployees()">
+onclick="aqsaShowSection('employeesSection'); loadEmployees()">
     فتح قسم الموظفين
 </button>
 </div>
@@ -850,12 +871,7 @@ onclick="openSimplePayrollSection()">
     <h3>حسابات الشركات والموردين</h3>
     <p>تسجيل البضاعة المستلمة والمدفوعات ومتابعة المتبقي لكل شركة</p>
   <button type="button"
-onclick="
-    document.getElementById('companiesSection').hidden=false;
-    document.getElementById('paymentsSection').hidden=true;
-    document.getElementById('debtsSection').hidden=true;
-    loadCompanyAccounts();
-">
+onclick="openCompanySection()">
     فتح حسابات الشركات
 </button>
 </div>
@@ -1048,7 +1064,7 @@ hidden style="max-width:100%;margin:25px 0">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
         <h2 style="color:#d6b66f">إدارة الموظفين</h2>
         <button type="button"
-        onclick="document.getElementById('employeesSection').hidden=true">
+        onclick="aqsaBackToQuickAccess()">
             رجوع
         </button>
     </div>
@@ -1090,7 +1106,7 @@ hidden style="max-width:100%;margin:25px 0">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
         <h2 style="color:#d6b66f">إدارة المرتبات</h2>
         <button type="button"
-        onclick="document.getElementById('payrollSection').hidden=true">
+        onclick="aqsaBackToQuickAccess()">
             رجوع
         </button>
     </div>
@@ -1192,7 +1208,7 @@ hidden style="max-width:100%;margin:25px 0">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
         <h2 style="color:#d6b66f">المرتبات والاستحقاقات</h2>
         <button type="button"
-        onclick="document.getElementById('simplePayrollSection').hidden=true">
+        onclick="aqsaBackToQuickAccess()">
             رجوع
         </button>
     </div>
@@ -1304,7 +1320,7 @@ hidden style="max-width:100%;margin:25px 0">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
         <h2 style="color:#d6b66f">حسابات الشركات والموردين</h2>
         <button type="button"
-        onclick="document.getElementById('companiesSection').hidden=true">
+        onclick="aqsaBackToQuickAccess()">
             رجوع
         </button>
     </div>
@@ -1360,7 +1376,12 @@ hidden style="max-width:100%;margin:25px 0">
 
     </div>
 
-    <h3 style="color:#d6b66f">كشف حساب الشركة المختارة</h3>
+    <div class="company-statement-heading">
+        <h3 style="color:#d6b66f;margin:0">كشف حساب الشركة المختارة</h3>
+        <button type="button" class="print-statement-button" onclick="printCompanyStatement()">
+            طباعة كشف الحساب
+        </button>
+    </div>
 
     <div class="grid">
         <div class="card">
@@ -1377,7 +1398,10 @@ hidden style="max-width:100%;margin:25px 0">
         </div>
     </div>
 
-    <h3>سجل العمليات</h3>
+    <div class="company-statement-heading">
+        <h3 style="margin:0">سجل العمليات</h3>
+        <span class="company-print-hint">لطباعة إيصال أي دفعة، استخدم زر طباعة السند بجوارها.</span>
+    </div>
     <div id="companyTransactionsList" class="card">
         اختر شركة لعرض كشف حسابها.
     </div>
@@ -1401,7 +1425,7 @@ hidden style="max-width:100%;margin:25px 0">
         <h2 style="color:#d6b66f">إدارة المدفوعات</h2>
 
         <button type="button"
-        onclick="document.getElementById('paymentsSection').hidden=true">
+        onclick="aqsaBackToQuickAccess()">
             رجوع
         </button>
     </div>
@@ -1462,7 +1486,7 @@ hidden style="max-width:100%;margin:25px 0">
         <h2 style="color:#d6b66f">إدارة الديون وكشف الحساب</h2>
 
         <button type="button"
-        onclick="document.getElementById('debtsSection').hidden=true">
+        onclick="aqsaBackToQuickAccess()">
             رجوع
         </button>
     </div>
@@ -1539,7 +1563,7 @@ hidden style="max-width:100%;margin:25px 0">
         <h2 style="color:#d6b66f">الأقصى – التقرير المالي الشهري</h2>
 
         <button type="button"
-        onclick="document.getElementById('monthlyReportSection').hidden=true">
+        onclick="aqsaBackToQuickAccess()">
             رجوع
         </button>
     </div>
@@ -1571,7 +1595,7 @@ hidden style="max-width:100%;margin:25px 0">
 hidden style="max-width:100%;margin:25px 0">
 
 <h2 style="color:#d6b66f">مصروفات المحل</h2>
-<button onclick="closeNewSections()">رجوع</button>
+<button type="button" onclick="aqsaBackToQuickAccess()">رجوع للأقسام</button>
 
 <div class="grid">
 <div>
@@ -1611,7 +1635,7 @@ hidden style="max-width:100%;margin:25px 0">
 hidden style="max-width:100%;margin:25px 0">
 
 <h2 style="color:#d6b66f">توالف البضاعة</h2>
-<button onclick="closeNewSections()">رجوع</button>
+<button type="button" onclick="aqsaBackToQuickAccess()">رجوع للأقسام</button>
 
 <div class="grid">
 <div>
@@ -1652,7 +1676,7 @@ hidden style="max-width:100%;margin:25px 0">
 hidden style="max-width:100%;margin:25px 0">
 
 <h2 style="color:#d6b66f">ديون الزبائن</h2>
-<button onclick="closeNewSections()">رجوع</button>
+<button type="button" onclick="aqsaBackToQuickAccess()">رجوع للأقسام</button>
 
 <div class="grid">
 
@@ -1849,7 +1873,7 @@ async function checkSession() {
 
 // فتح قسم المرتبات وتحميل الموظفين
 async function openPayrollSection() {
-    document.getElementById("payrollSection").hidden = false;
+    aqsaShowSection("payrollSection");
     await loadPayrollWorkers();
 }
 
@@ -2575,6 +2599,53 @@ function safeText(value) {
     });
 }
 
+const aqsaPanelIds = [
+    "employeesSection",
+    "payrollSection",
+    "simplePayrollSection",
+    "companiesSection",
+    "paymentsSection",
+    "debtsSection",
+    "monthlyReportSection",
+    "expensesSection",
+    "wastageSection",
+    "customerDebtsSection"
+];
+
+function aqsaShowSection(sectionId) {
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+
+    aqsaPanelIds.forEach(id => {
+        const panel = document.getElementById(id);
+        if (panel) panel.hidden = id !== sectionId;
+    });
+
+    target.hidden = false;
+    requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+}
+
+function aqsaBackToQuickAccess() {
+    aqsaPanelIds.forEach(id => {
+        const panel = document.getElementById(id);
+        if (panel) panel.hidden = true;
+    });
+
+    const quickAccess = document.querySelector(".quick-access");
+    if (quickAccess) {
+        quickAccess.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+}
+
+async function openCompanySection() {
+    aqsaShowSection("companiesSection");
+    await loadCompanyAccounts();
+}
+
 function closeNewSections() {
     document.getElementById("expensesSection").hidden = true;
     document.getElementById("wastageSection").hidden = true;
@@ -2582,23 +2653,20 @@ function closeNewSections() {
 }
 
 function openExpenses() {
-    closeNewSections();
-    document.getElementById("expensesSection").hidden = false;
+    aqsaShowSection("expensesSection");
     document.getElementById("expenseDate").value ||= localToday();
     loadExpenses();
 }
 
 function openWastage() {
-    closeNewSections();
-    document.getElementById("wastageSection").hidden = false;
+    aqsaShowSection("wastageSection");
     document.getElementById("wasteDate").value ||= localToday();
     calculateWastage();
     loadWastage();
 }
 
 function openCustomerDebts() {
-    closeNewSections();
-    document.getElementById("customerDebtsSection").hidden = false;
+    aqsaShowSection("customerDebtsSection");
     document.getElementById("customerDate").value ||= localToday();
     document.getElementById("customerPaymentDate").value ||= localToday();
     loadCustomerDebts();
@@ -4016,6 +4084,7 @@ async function deleteCompanyTransaction(id) {
 // اختيار شركة من الملخص
 async function loadCompanyTransactions(companyId) {
     const list = document.getElementById("companyTransactionsList");
+    list.textContent = "جارٍ تحميل كشف الحساب...";
 
     const { data, error } = await db
         .from("company_transactions")
@@ -4030,62 +4099,42 @@ async function loadCompanyTransactions(companyId) {
     }
 
     const records = data || [];
-
     const deliveries = records
         .filter(t => t.transaction_type === "delivery")
         .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-
     const paid = records
         .filter(t => t.transaction_type === "payment")
         .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+    const balance = deliveries - paid;
 
-    document.getElementById("companyTotalDeliveries").textContent =
-        companyMoney(deliveries);
-
-    document.getElementById("companyTotalPaid").textContent =
-        companyMoney(paid);
-
+    document.getElementById("companyTotalDeliveries").textContent = companyMoney(deliveries);
+    document.getElementById("companyTotalPaid").textContent = companyMoney(paid);
     document.getElementById("companyRemainingBalance").textContent =
-        companyMoney(deliveries - paid);
+        balance >= 0 ? companyMoney(balance) : "رصيد مقدم " + companyMoney(Math.abs(balance));
 
     if (!records.length) {
         list.textContent = "لا توجد حركات مسجلة لهذه الشركة.";
         return;
     }
 
-    list.innerHTML = `
-        <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse">
-            <thead>
-                <tr>
-                    <th>نوع الحركة</th>
-                    <th>التاريخ</th>
-                    <th>المبلغ</th>
-                    <th>المستلم</th>
-                    <th>البيان</th>
-                    <th>الإجراءات</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${records.map(t => `
-                    <tr>
-                        <td>${t.transaction_type === "delivery" ? "بضاعة مستلمة" : "دفعة مدفوعة"}</td>
-                        <td>${companyEscape(t.transaction_date)}</td>
-                        <td>${companyMoney(t.amount)}</td>
-                        <td>${companyEscape(t.received_by || "-")}</td>
-                        <td>${companyEscape(t.notes || "-")}</td>
-                        <td>
-                            <button type="button"
-                            onclick="deleteCompanyTransaction('${t.id}')">
-                                حذف
-                            </button>
-                        </td>
-                    </tr>
-                `).join("")}
-            </tbody>
-        </table>
-        </div>
-    `;
+    list.innerHTML = "<div style='overflow-x:auto'><table style='width:100%;border-collapse:collapse'>" +
+        "<thead><tr><th>نوع الحركة</th><th>التاريخ</th><th>المبلغ</th><th>المستلم</th><th>البيان</th><th>الإجراءات</th></tr></thead><tbody>" +
+        records.map(t => {
+            const printButton = t.transaction_type === "payment"
+                ? "<button type='button' class='small-print-button' onclick=\"printCompanyPaymentVoucher('" +
+                    companyEscape(t.id) + "')\">طباعة السند</button>"
+                : "";
+            return "<tr>" +
+                "<td>" + (t.transaction_type === "delivery" ? "بضاعة مستلمة" : "دفعة مدفوعة") + "</td>" +
+                "<td>" + companyEscape(t.transaction_date) + "</td>" +
+                "<td>" + companyMoney(t.amount) + "</td>" +
+                "<td>" + companyEscape(t.received_by || "-") + "</td>" +
+                "<td>" + companyEscape(t.notes || "-") + "</td>" +
+                "<td style='white-space:nowrap'>" + printButton +
+                "<button type='button' onclick=\"deleteCompanyTransaction('" + companyEscape(t.id) + "')\">حذف</button></td>" +
+                "</tr>";
+        }).join("") +
+        "</tbody></table></div>";
 }
 // إضافة شركة جديدة
 document.getElementById("saveCompanyAccount")
@@ -4238,6 +4287,153 @@ document.getElementById("saveCompanyPayment")
 document.getElementById("deliveryDate").value = companyToday();
 document.getElementById("companyPaymentDate").value = companyToday();
 
+
+async function printCompanyDocument(paymentId = null) {
+    const printWindow = window.open("", "_blank", "width=950,height=800");
+    const notice = document.getElementById("companySystemNotice");
+    const companyId = document.getElementById("companySelect").value;
+
+    if (!printWindow) {
+        notice.textContent = "اسمح بفتح النوافذ المنبثقة حتى تتمكن من طباعة السند.";
+        return;
+    }
+
+    printWindow.document.open();
+    printWindow.document.write("<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><title>AL-AQSA Print</title></head><body style='font-family:Arial;padding:30px'>جارٍ تجهيز مستند الطباعة...</body></html>");
+    printWindow.document.close();
+
+    if (!companyId) {
+        printWindow.close();
+        notice.textContent = "اختر الشركة أولاً.";
+        return;
+    }
+
+    try {
+        const results = await Promise.all([
+            db.from("company_accounts").select("id, name, phone").eq("id", companyId).single(),
+            db.from("company_transactions")
+                .select("id, company_id, transaction_type, amount, transaction_date, received_by, notes, created_at")
+                .eq("company_id", companyId)
+        ]);
+        const companyResult = results[0];
+        const transactionsResult = results[1];
+        if (companyResult.error) throw companyResult.error;
+        if (transactionsResult.error) throw transactionsResult.error;
+
+        const company = companyResult.data;
+        const records = (transactionsResult.data || []).slice().sort((a, b) => {
+            const dateCompare = String(a.transaction_date || "").localeCompare(String(b.transaction_date || ""));
+            if (dateCompare !== 0) return dateCompare;
+            return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+        });
+
+        let payment = null;
+        let reportRecords = records;
+
+        if (paymentId) {
+            payment = records.find(item =>
+                String(item.id) === String(paymentId) &&
+                item.transaction_type === "payment"
+            );
+            if (!payment) throw new Error("لم يتم العثور على سند الدفعة المطلوبة.");
+            const paymentIndex = records.findIndex(item => String(item.id) === String(paymentId));
+            reportRecords = records.slice(0, paymentIndex + 1);
+        }
+
+        const totalDeliveries = reportRecords
+            .filter(item => item.transaction_type === "delivery")
+            .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const totalPaid = reportRecords
+            .filter(item => item.transaction_type === "payment")
+            .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const remaining = totalDeliveries - totalPaid;
+
+        const ledgerRows = reportRecords.slice().reverse().map(item =>
+            "<tr><td>" + companyEscape(item.transaction_date || "-") + "</td>" +
+            "<td>" + (item.transaction_type === "delivery" ? "توريدة بضاعة" : "دفعة للمورد") + "</td>" +
+            "<td>" + companyMoney(item.amount) + "</td>" +
+            "<td>" + companyEscape(item.received_by || "-") + "</td>" +
+            "<td>" + companyEscape(item.notes || "-") + "</td></tr>"
+        ).join("");
+
+        const documentTitle = payment ? "سند صرف للمورد" : "كشف حساب المورد";
+        const documentNumber = payment ? String(payment.id).slice(-8).toUpperCase() : "كشف حساب";
+        let paymentBlock = "";
+
+        if (payment) {
+            paymentBlock =
+                "<section class='payment-box'><h2>تفاصيل المبلغ المصروف</h2>" +
+                "<div class='payment-amount'>" + companyMoney(payment.amount) + "</div>" +
+                "<div class='details'>" +
+                "<div><span>تاريخ الصرف</span><strong>" + companyEscape(payment.transaction_date || "-") + "</strong></div>" +
+                "<div><span>استلم المبلغ</span><strong>" + companyEscape(payment.received_by || "-") + "</strong></div>" +
+                "<div><span>البيان</span><strong>" + companyEscape(payment.notes || "-") + "</strong></div>" +
+                "<div><span>رقم السند</span><strong>" + companyEscape(documentNumber) + "</strong></div>" +
+                "</div></section>";
+        }
+
+        const html =
+            "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
+            "<title>" + documentTitle + " - " + companyEscape(company.name) + "</title>" +
+            "<style>" +
+            "*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17202a;margin:0;padding:24px;background:#fff;line-height:1.65}" +
+            ".sheet{max-width:900px;margin:0 auto}.brand{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #b99a5b;padding-bottom:15px;margin-bottom:20px}" +
+            ".brand h1{margin:0;color:#182635;font-size:27px;letter-spacing:1px}.brand p{margin:3px 0;color:#596777;font-size:12px}" +
+            ".doc-title{margin:18px 0;text-align:center;color:#182635;font-size:22px}.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#f2f4f6;border:1px solid #d7dde3;border-radius:9px;padding:12px 15px}" +
+            ".payment-box{border:1.5px solid #b99a5b;border-radius:12px;padding:16px;margin:18px 0}.payment-box h2{font-size:16px;margin:0 0 8px;color:#4b3d22}" +
+            ".payment-amount{font-size:26px;font-weight:800;color:#182635;margin-bottom:10px}.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}" +
+            ".details div{border-top:1px solid #e1e5e9;padding-top:7px}.details span{display:block;color:#657180;font-size:12px}.details strong{display:block;overflow-wrap:anywhere}" +
+            ".summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.summary div{border:1px solid #d9dee4;border-radius:9px;padding:12px}" +
+            ".summary span{display:block;font-size:12px;color:#657180}.summary strong{display:block;margin-top:5px;font-size:17px}.balance{background:#faf7ed;border-color:#c5a767!important}" +
+            "h2.section-title{font-size:16px;margin:22px 0 8px;color:#263748}table{width:100%;border-collapse:collapse;font-size:12px}" +
+            "th,td{padding:8px 7px;border:1px solid #d9dee4;text-align:right;vertical-align:top}th{background:#edf1f4}" +
+            ".signatures{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px}.signature{border-top:1px solid #788390;padding-top:8px;text-align:center;font-size:12px}" +
+            ".footer{text-align:center;border-top:1px solid #d9dee4;margin-top:25px;padding-top:10px;font-size:11px;color:#657180}" +
+            "@media print{body{padding:0}.sheet{max-width:none}@page{size:A4;margin:13mm}}" +
+            "@media(max-width:600px){body{padding:12px}.summary{grid-template-columns:1fr}.details{grid-template-columns:1fr}}" +
+            "</style></head><body><div class='sheet'>" +
+            "<div class='brand'><div><h1>AL-AQSA</h1><p>الأقصى للمواد الغذائية</p><p>نظام الإدارة والحسابات</p></div>" +
+            "<div style='text-align:left'><strong>TH DIGITAL</strong><p>مستند صادر من النظام</p></div></div>" +
+            "<h1 class='doc-title'>" + documentTitle + "</h1>" +
+            "<div class='meta'><div><strong>المورد:</strong> " + companyEscape(company.name) + "</div>" +
+            "<div><strong>الهاتف:</strong> " + companyEscape(company.phone || "غير مسجل") + "</div>" +
+            "<div><strong>تاريخ الطباعة:</strong> " + companyEscape(companyToday()) + "</div></div>" +
+            paymentBlock +
+            "<h2 class='section-title'>ملخص الحساب " + (payment ? "حتى تاريخ هذا السند" : "الحالي") + "</h2>" +
+            "<div class='summary'><div><span>إجمالي البضاعة المستلمة</span><strong>" + companyMoney(totalDeliveries) + "</strong></div>" +
+            "<div><span>إجمالي المبالغ المدفوعة</span><strong>" + companyMoney(totalPaid) + "</strong></div>" +
+            "<div class='balance'><span>" + (remaining >= 0 ? "المتبقي للمورد" : "رصيد مقدم للمورد") + "</span><strong>" + companyMoney(Math.abs(remaining)) + "</strong></div></div>" +
+            "<h2 class='section-title'>تفاصيل الحركات</h2>" +
+            "<table><thead><tr><th>التاريخ</th><th>الحركة</th><th>المبلغ</th><th>المستلم</th><th>البيان</th></tr></thead>" +
+            "<tbody>" + (ledgerRows || "<tr><td colspan='5'>لا توجد حركات مسجلة.</td></tr>") + "</tbody></table>" +
+            (payment ? "<p style='margin-top:15px;font-size:13px'>أقرّ المستلم باستلام المبلغ الموضح في هذا السند، ويظهر أعلاه رصيد حساب المورد بعد تسجيل هذه الدفعة.</p>" : "") +
+            "<div class='signatures'><div class='signature'>توقيع المستلم</div><div class='signature'>توقيع المسؤول</div></div>" +
+            "<div class='footer'>AL-AQSA MANAGEMENT SYSTEM — TH DIGITAL</div>" +
+            "</div></body></html>";
+
+        printWindow.document.open();
+        printWindow.document.write(html);
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => printWindow.print(), 550);
+        notice.textContent = payment
+            ? "تم تجهيز سند الصرف للطباعة."
+            : "تم تجهيز كشف حساب المورد للطباعة.";
+    } catch (error) {
+        printWindow.close();
+        notice.textContent = "تعذر تجهيز مستند الطباعة: " + error.message;
+    }
+}
+
+function printCompanyPaymentVoucher(paymentId) {
+    return printCompanyDocument(paymentId);
+}
+
+function printCompanyStatement() {
+    return printCompanyDocument(null);
+}
+
 // نهاية حسابات الشركات والموردين
  // ==========================================
 // AL-AQSA - التقرير المالي الشهري
@@ -4264,9 +4460,8 @@ function reportMoney(value) {
 
 // فتح شاشة التقرير
 function openMonthlyReport() {
+    aqsaShowSection("monthlyReportSection");
     const section = document.getElementById("monthlyReportSection");
-
-    section.hidden = false;
 
     const monthInput = document.getElementById("reportMonth");
 
@@ -4663,10 +4858,7 @@ function simplePayrollMoney(value) {
 // فتح شاشة المرتبات
 async function openSimplePayrollSection() {
 
-    document.getElementById("payrollSection").hidden = true;
-
-    const section = document.getElementById("simplePayrollSection");
-    section.hidden = false;
+    aqsaShowSection("simplePayrollSection");
 
     const monthInput = document.getElementById("simplePayrollMonth");
 
