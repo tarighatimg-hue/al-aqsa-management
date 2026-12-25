@@ -1781,6 +1781,67 @@ async function loadWastage() {
 }
 
 
+// حفظ سجل تالف جديد
+document.getElementById("saveWastage")
+.addEventListener("click", async function () {
+
+    const button = this;
+    const notice = document.getElementById("wasteNotice");
+
+    const product = document.getElementById("wasteProduct").value.trim();
+    const quantity = Number(document.getElementById("wasteQuantity").value);
+    const price = Number(document.getElementById("wastePrice").value);
+    const date = document.getElementById("wasteDate").value;
+    const reason = document.getElementById("wasteReason").value.trim();
+
+    if (!product) {
+        notice.textContent = "أدخل اسم البضاعة.";
+        return;
+    }
+
+    if (!Number.isFinite(quantity) || quantity <= 0 ||
+        !Number.isFinite(price) || price < 0) {
+        notice.textContent = "تأكد من إدخال الكمية والسعر بصورة صحيحة.";
+        return;
+    }
+
+    button.disabled = true;
+    notice.textContent = "جارٍ حفظ سجل التلف...";
+
+    try {
+        const { error } = await db
+            .from("wastage")
+            .insert({
+                product_name: product,
+                quantity: quantity,
+                unit_price: price,
+                total_value: quantity * price,
+                wastage_date: date || localToday(),
+                reason: reason || null
+            });
+
+        if (error) {
+            notice.textContent = "تعذر حفظ التالف: " + error.message;
+            return;
+        }
+
+        notice.textContent = "تم حفظ سجل التلف بنجاح.";
+
+        document.getElementById("wasteProduct").value = "";
+        document.getElementById("wasteQuantity").value = "";
+        document.getElementById("wastePrice").value = "";
+        document.getElementById("wasteReason").value = "";
+        calculateWastage();
+        await loadWastage();
+        await loadDashboardStats();
+
+    } catch (err) {
+        notice.textContent = "حدث خطأ: " + err.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+
 // ---------- ديون الزبائن ----------
 
 async function loadCustomerDebts() {
