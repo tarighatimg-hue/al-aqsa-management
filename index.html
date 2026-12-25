@@ -759,6 +759,28 @@ button:disabled { cursor: wait; box-shadow: none; }
     .dashboard-lower-heading h2 { font-size: 19px; }
 }
 
+
+/* Quick access first, followed by clear operational and financial KPIs */
+.quick-access { margin: 25px 0 34px; }
+.quick-access-heading { margin: 0 2px 15px; padding: 0 3px; }
+.quick-access-heading h2 { color:#f2d99a;font-size:22px;margin:4px 0; }
+.quick-access-heading p { color:#bdc9d5;font-size:13px;line-height:1.8;margin:0; }
+.module-grid { grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch; }
+.module-grid .card { min-height:182px; }
+.dashboard-overview { margin-top:8px; }
+.dashboard-heading { align-items:center; }
+.dashboard-title h2 { line-height:1.45; }
+.dashboard-group { margin-top:22px; }
+@media(max-width:1050px){.module-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:760px){
+ .quick-access-heading h2{font-size:19px;}
+ .module-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:420px){
+ .module-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .module-grid .card{min-height:170px;}
+}
+
 </style>
 </head>
 <body>
@@ -796,19 +818,92 @@ button:disabled { cursor: wait; box-shadow: none; }
 <p id="userRole"></p>
 </div>
 <div class="header-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-<button type="button" onclick="window.location.href='./showcase.html'">لوحة التحليلات</button>
 <button id="installAppButton" type="button" hidden>تثبيت التطبيق</button>
 <button id="logoutButton" type="button">تسجيل الخروج</button>
 </div>
 </div>
 
+<section class="quick-access" aria-label="الوصول السريع للأقسام">
+    <div class="quick-access-heading">
+        <span class="dashboard-eyebrow">AL-AQSA WORKSPACE</span>
+        <h2>الوصول السريع للأقسام</h2>
+        <p>كل أدوات الإدارة والحسابات في مكان واحد.</p>
+    </div>
+    <div class="grid module-grid">
+<div class="card">
+    <h3>الموظفون</h3>
+    <p>إدارة بيانات العمال والموظفين</p>
+   <button type="button"
+onclick="document.getElementById('employeesSection').hidden=false; loadEmployees()">
+    فتح قسم الموظفين
+</button>
+</div>
+<div class="card">
+    <h3>المرتبات</h3>
+    <p>إدارة الرواتب والاستحقاقات</p>
+   <button type="button"
+onclick="openSimplePayrollSection()">
+    فتح إدارة المرتبات
+</button>
+</div>
+<div class="card">
+    <h3>حسابات الشركات والموردين</h3>
+    <p>تسجيل البضاعة المستلمة والمدفوعات ومتابعة المتبقي لكل شركة</p>
+  <button type="button"
+onclick="
+    document.getElementById('companiesSection').hidden=false;
+    document.getElementById('paymentsSection').hidden=true;
+    document.getElementById('debtsSection').hidden=true;
+    loadCompanyAccounts();
+">
+    فتح حسابات الشركات
+</button>
+</div>
+<div class="card">
+    <h3>التقارير المالية والإدارية</h3>
+    <p>التقرير المالي الشهري للمحل</p>
+    <button type="button"
+    onclick="openMonthlyReport()">
+        فتح التقرير الشهري
+    </button>
+</div>
+ 
+<div class="card">
+    <h3>مصروفات المحل</h3>
+    <p>تسجيل ومتابعة مصروفات التشغيل</p>
+    <button onclick="openExpenses()">فتح المصروفات</button>
+</div>
+
+<div class="card">
+    <h3>التوالف</h3>
+    <p>تسجيل البضائع التالفة وقيمتها</p>
+    <button onclick="openWastage()">فتح التوالف</button>
+</div>
+
+<div class="card">
+    <h3>ديون الزبائن</h3>
+    <p>متابعة ديون الزبائن والدفعات</p>
+    <button onclick="openCustomerDebts()">فتح ديون الزبائن</button>
+</div>
+
+
+<div class="card">
+    <h3>لوحة التحليلات</h3>
+    <p>رسوم بيانية ومقارنة المؤشرات المالية والإدارية خلال الفترات المختلفة.</p>
+    <button type="button" onclick="window.location.href='./showcase.html'">
+        فتح لوحة التحليلات
+    </button>
+</div>
+</div>
+</section>
+
 <section id="dashboardOverview" class="dashboard-overview">
 
     <div class="dashboard-heading">
         <div class="dashboard-title">
-            <span class="dashboard-eyebrow">AL-AQSA • OWNER OVERVIEW</span>
-            <h2>ملخص أداء المحل</h2>
-            <p>نظرة واضحة على التشغيل والحسابات والمرتبات من مكان واحد.</p>
+            <span class="dashboard-eyebrow">AL-AQSA • PERFORMANCE OVERVIEW</span>
+            <h2>مؤشرات الأداء التشغيلي والمالي</h2>
+            <p>ملخص حركة المحل وحساباته ومرتباته خلال الفترة المحددة.</p>
         </div>
 
         <div class="dashboard-toolbar">
@@ -917,64 +1012,7 @@ button:disabled { cursor: wait; box-shadow: none; }
 
 </section>
 
-<div class="grid module-grid">
-<div class="card">
-    <h3>الموظفون</h3>
-    <p>إدارة بيانات العمال والموظفين</p>
-   <button type="button"
-onclick="document.getElementById('employeesSection').hidden=false; loadEmployees()">
-    فتح قسم الموظفين
-</button>
-</div>
-<div class="card">
-    <h3>المرتبات</h3>
-    <p>إدارة الرواتب والاستحقاقات</p>
-   <button type="button"
-onclick="openSimplePayrollSection()">
-    فتح إدارة المرتبات
-</button>
-</div>
-<div class="card">
-    <h3>حسابات الشركات والموردين</h3>
-    <p>تسجيل البضاعة المستلمة والمدفوعات ومتابعة المتبقي لكل شركة</p>
-  <button type="button"
-onclick="
-    document.getElementById('companiesSection').hidden=false;
-    document.getElementById('paymentsSection').hidden=true;
-    document.getElementById('debtsSection').hidden=true;
-    loadCompanyAccounts();
-">
-    فتح حسابات الشركات
-</button>
-</div>
-<div class="card">
-    <h3>التقارير المالية والإدارية</h3>
-    <p>التقرير المالي الشهري للمحل</p>
-    <button type="button"
-    onclick="openMonthlyReport()">
-        فتح التقرير الشهري
-    </button>
-</div>
- 
-<div class="card">
-    <h3>مصروفات المحل</h3>
-    <p>تسجيل ومتابعة مصروفات التشغيل</p>
-    <button onclick="openExpenses()">فتح المصروفات</button>
-</div>
 
-<div class="card">
-    <h3>التوالف</h3>
-    <p>تسجيل البضائع التالفة وقيمتها</p>
-    <button onclick="openWastage()">فتح التوالف</button>
-</div>
-
-<div class="card">
-    <h3>ديون الزبائن</h3>
-    <p>متابعة ديون الزبائن والدفعات</p>
-    <button onclick="openCustomerDebts()">فتح ديون الزبائن</button>
-</div>
-
-</div>
 
 <section class="dashboard-lower" aria-label="التحليل البياني">
     <div class="dashboard-lower-heading">
