@@ -1297,6 +1297,90 @@ function calculateDebtBalance() {
 
 });
 
+
+
+// ======================================
+// AL-AQSA: إدارة الموظفين
+// ======================================
+
+let employeesCache = [];
+
+async function loadEmployees() {
+    const list = document.getElementById("workersList");
+    if (!list) return;
+
+    list.innerHTML = "جارٍ تحميل الموظفين...";
+
+    const { data, error } = await db
+        .from("workers")
+        .select("id, full_name, basic_salary, phone, job_title, hire_date")
+        .order("full_name");
+
+    if (error) {
+        list.innerHTML = "تعذر تحميل الموظفين: " + error.message;
+        return;
+    }
+
+    employeesCache = data || [];
+
+    if (employeesCache.length === 0) {
+        list.innerHTML = "لا يوجد موظفون مسجلون حالياً.";
+        return;
+    }
+
+    list.innerHTML = employeesCache.map(worker => `
+        <div style="border:1px solid #b99a5b;padding:14px;margin:10px 0;border-radius:8px">
+            <h3 style="color:#d6b66f">${worker.full_name || ""}</h3>
+            <p>الوظيفة: ${worker.job_title || "غير محدد"}</p>
+            <p>الهاتف: ${worker.phone || "غير مسجل"}</p>
+            <p>الراتب الأساسي: ${Number(worker.basic_salary || 0).toFixed(2)} د.ل</p>
+            <p>تاريخ التعيين: ${worker.hire_date || "غير محدد"}</p>
+
+            <button type="button" data-edit-worker="${worker.id}">
+                تعديل
+            </button>
+
+            <button type="button" data-delete-worker="${worker.id}">
+                حذف
+            </button>
+        </div>
+    `).join("");
+}
+
+// تعديل بيانات موظف
+function editWorker(id) {
+    const worker = employeesCache.find(item => String(item.id) === String(id));
+    if (!worker) return;
+
+    document.getElementById("workerName").value = worker.full_name || "";
+    document.getElementById("workerPhone").value = worker.phone || "";
+    document.getElementById("workerJob").value = worker.job_title || "";
+    document.getElementById("workerHireDate").value = worker.hire_date || "";
+    document.getElementById("workerSalary").value = worker.basic_salary || "";
+
+    const button = document.getElementById("saveWorkerButton");
+    button.dataset.editId = worker.id;
+    button.textContent = "تحديث بيانات الموظف";
+
+    document.getElementById("workerNotice").textContent =
+        "يمكنك الآن تعديل بيانات الموظف ثم الضغط على تحديث.";
+}
+
+// أزرار التعديل والحذف
+document.getElementById("workersList").addEventListener("click", function(event) {
+    const editButton = event.target.closest("[data-edit-worker]");
+    const deleteButton = event.target.closest("[data-delete-worker]");
+
+    if (editButton) {
+        editWorker(editButton.dataset.editWorker);
+    }
+
+    if (deleteButton) {
+        alert("الحذف متوقف مؤقتاً حفاظاً على سجلات المرتبات والسلف.");
+    }
+});
+
+// حفظ موظف جديد أو تحديث موظف
 document.getElementById("saveWorkerButton")
 .addEventListener("click", async function () {
 
@@ -1316,31 +1400,58 @@ document.getElementById("saveWorkerButton")
 
     const workerData = {
         full_name: fullName,
-        basic_salary: Number(salary)
+        basic_salary: Number(salary),
+        phone: phone || null,
+        job_title: jobTitle || null,
+        hire_date: hireDate || null
     };
 
-    if (phone) workerData.phone = phone;
-    if (jobTitle) workerData.job_title = jobTitle;
-    if (hireDate) workerData.hire_date = hireDate;
+    const editId = button.dataset.editId;
 
     button.disabled = true;
-    notice.textContent = "جارٍ حفظ بيانات الموظف...";
+    notice.textContent = editId
+        ? "جارٍ تحديث بيانات الموظف..."
+        : "جارٍ حفظ بيانات الموظف...";
 
     try {
-        const { error } = await db
-            .from("workers")
-            .insert(workerData);
+        let result;
 
-        if (error) {
-            notice.textContent = "تعذر الحفظ: " + error.message;
+        if (editId) {
+            result = await db
+                .from("workers")
+                .update(workerData)
+                .eq("id", editId);
         } else {
-            notice.textContent = "تم حفظ الموظف بنجاح.";
+            result = await db
+                .from("workers")
+                .insert(workerData);
+        }
+
+        if (result.error) {
+            notice.textContent = "تعذر الحفظ: " + result.error.message;
+        } else {
+            notice.textContent = editId
+                ? "تم تعديل بيانات الموظف بنجاح."
+                : "تم حفظ الموظف بنجاح.";
 
             document.getElementById("workerName").value = "";
             document.getElementById("workerPhone").value = "";
             document.getElementById("workerJob").value = "";
             document.getElementById("workerHireDate").value = "";
             document.getElementById("workerSalary").value = "";
+
+            delete button.dataset.editId;
+            button.textContent = "حفظ الموظف";
+
+            await loadEmployees();
+
+            if (typeof loadPayrollWorkers === "function") {
+                await loadPayrollWorkers();
+            }
+
+            if (typeof loadDashboardStats === "function") {
+                await loadDashboardStats();
+            }
         }
 
     } catch (err) {
@@ -1349,6 +1460,9 @@ document.getElementById("saveWorkerButton")
 
     button.disabled = false;
 });
+
+// ======================================
+
 
 // ======================================
 // AL-AQSA: المصروفات والتوالف وديون الزبائن
