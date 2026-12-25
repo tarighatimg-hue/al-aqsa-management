@@ -2514,9 +2514,11 @@ async function loadDashboardStats() {
             paymentsResult
         ] = await Promise.all([
 
-            db.from("workers")
-                .select("id"),
+          db.from("workers")
+    .select("id")
+    .eq("is_active", true),
 
+         
             db.from("expenses")
                 .select("amount, expense_date"),
 
