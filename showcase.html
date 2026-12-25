@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#10151d">
-<meta name="theme-color" content="#10151d">
 <title>AL-AQSA Analytics | TH DIGITAL</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -111,6 +110,38 @@ footer{text-align:center;color:#87919d;padding:25px 10px 8px;font-size:12px}
  .chart-wrap{height:300px}
  .chart-wrap.short{height:270px}
 }
+
+/* AL-AQSA Analytics control polish */
+.controls {
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 11px 13px;
+}
+.controls button {
+    min-height: 44px;
+    border-radius: 11px;
+    box-shadow: 0 5px 13px rgba(0,0,0,.17);
+    transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+}
+.controls button:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(0,0,0,.22); }
+.return-link {
+    min-height: 44px;
+    padding: 9px 15px;
+    background: linear-gradient(135deg,#263747,#1b2936);
+    border-radius: 11px;
+    transition: transform .16s ease, border-color .16s ease;
+}
+.return-link:hover {
+    border-color: var(--gold);
+    transform: translateY(-1px);
+}
+@media(max-width:560px) {
+    .controls { gap: 9px; }
+    .return-link { width: 100%; grid-column: 1/-1; }
+    .controls button { grid-column: 1/-1; }
+    .controls input[type="month"] { grid-column: 1/-1; }
+}
+
 </style>
 </head>
 <body>
