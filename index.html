@@ -1314,6 +1314,7 @@ function calculateDebtBalance() {
 
 let employeesCache = [];
 
+
 async function loadEmployees() {
     const list = document.getElementById("workersList");
     if (!list) return;
@@ -1322,7 +1323,7 @@ async function loadEmployees() {
 
     const { data, error } = await db
         .from("workers")
-        .select("id, full_name, basic_salary, phone, job_title, hire_date")
+        .select("id, full_name, basic_salary, phone, job_title, hire_date, is_active")
         .order("full_name");
 
     if (error) {
@@ -1332,10 +1333,47 @@ async function loadEmployees() {
 
     employeesCache = data || [];
 
-    if (employeesCache.length === 0) {
-        list.innerHTML = "لا يوجد موظفون مسجلون حالياً.";
-        return;
+    const activeWorkers = employeesCache.filter(w => w.is_active === true);
+    const archivedWorkers = employeesCache.filter(w => w.is_active === false);
+
+    let html = `<h3 style="color:#d6b66f">الموظفون النشطون (${activeWorkers.length})</h3>`;
+
+    if (activeWorkers.length === 0) {
+        html += "<p>لا يوجد موظفون نشطون حالياً.</p>";
     }
+
+    html += activeWorkers.map(worker => `
+        <div style="border:1px solid #b99a5b;padding:14px;margin:10px 0;border-radius:8px">
+            <h3 style="color:#d6b66f">${worker.full_name || ""}</h3>
+            <p>الوظيفة: ${worker.job_title || "غير محدد"}</p>
+            <p>الهاتف: ${worker.phone || "غير مسجل"}</p>
+            <p>الراتب الأساسي: ${Number(worker.basic_salary || 0).toFixed(2)} د.ل</p>
+            <p>تاريخ التعيين: ${worker.hire_date || "غير محدد"}</p>
+            <button type="button" data-edit-worker="${worker.id}">تعديل</button>
+            <button type="button" data-delete-worker="${worker.id}">أرشفة</button>
+        </div>
+    `).join("");
+
+    html += `<h3 style="color:#d6b66f;margin-top:25px">الموظفون المؤرشفون (${archivedWorkers.length})</h3>`;
+
+    if (archivedWorkers.length === 0) {
+        html += "<p>لا يوجد موظفون مؤرشفون.</p>";
+    }
+
+    html += archivedWorkers.map(worker => `
+        <div style="border:1px solid #777;padding:14px;margin:10px 0;border-radius:8px">
+            <h3>${worker.full_name || ""}</h3>
+            <p>الوظيفة: ${worker.job_title || "غير محدد"}</p>
+            <p>الراتب الأساسي: ${Number(worker.basic_salary || 0).toFixed(2)} د.ل</p>
+            <button type="button" data-restore-worker="${worker.id}">
+                إعادة تنشيط
+            </button>
+        </div>
+    `).join("");
+
+    list.innerHTML = html;
+}
+
 
     list.innerHTML = employeesCache.map(worker => `
         <div style="border:1px solid #b99a5b;padding:14px;margin:10px 0;border-radius:8px">
@@ -1377,9 +1415,11 @@ function editWorker(id) {
 
 
 // أزرار التعديل وأرشفة الموظفين
+
 document.getElementById("workersList").addEventListener("click", async function(event) {
     const editButton = event.target.closest("[data-edit-worker]");
     const archiveButton = event.target.closest("[data-delete-worker]");
+    const restoreButton = event.target.closest("[data-restore-worker]");
 
     if (editButton) {
         editWorker(editButton.dataset.editWorker);
@@ -1401,7 +1441,7 @@ document.getElementById("workersList").addEventListener("click", async function(
             .eq("id", id);
 
         if (error) {
-            alert("تعذرت أرشفة الموظف: " + error.message);
+            alert("تعذرت الأرشفة: " + error.message);
             archiveButton.disabled = false;
             return;
         }
@@ -1409,11 +1449,50 @@ document.getElementById("workersList").addEventListener("click", async function(
         alert("تمت أرشفة الموظف بنجاح.");
         await loadEmployees();
 
+        if (typeof loadPayrollWorkers === "function") {
+            await loadPayrollWorkers();
+        }
+
+        if (typeof loadDashboardStats === "function") {
+            await loadDashboardStats();
+        }
+
+        return;
+    }
+
+    if (restoreButton) {
+        const id = restoreButton.dataset.restoreWorker;
+
+        if (!confirm("هل تريد إعادة تنشيط هذا الموظف؟")) {
+            return;
+        }
+
+        restoreButton.disabled = true;
+
+        const { error } = await db
+            .from("workers")
+            .update({ is_active: true })
+            .eq("id", id);
+
+        if (error) {
+            alert("تعذرت إعادة التنشيط: " + error.message);
+            restoreButton.disabled = false;
+            return;
+        }
+
+        alert("تمت إعادة تنشيط الموظف بنجاح.");
+        await loadEmployees();
+
+        if (typeof loadPayrollWorkers === "function") {
+            await loadPayrollWorkers();
+        }
+
         if (typeof loadDashboardStats === "function") {
             await loadDashboardStats();
         }
     }
 });
+
 
 
 // حفظ موظف جديد أو تحديث موظف
@@ -1434,14 +1513,13 @@ document.getElementById("saveWorkerButton")
         return;
     }
 
-    const workerData = {
-        full_name: fullName,
-        basic_salary: Number(salary),
-        phone: phone || null,
-        job_title: jobTitle || null,
-        hire_date: hireDate || null
-    };
-
+   const workerData = {
+    full_name: fullName,
+    basic_salary: Number(salary),
+    phone: phone || null,
+    job_title: jobTitle || null,
+    hire_date: hireDate || null
+};
     const editId = button.dataset.editId;
 
     button.disabled = true;
@@ -1457,11 +1535,14 @@ document.getElementById("saveWorkerButton")
                 .from("workers")
                 .update(workerData)
                 .eq("id", editId);
-        } else {
-            result = await db
-                .from("workers")
-                .insert(workerData);
-        }
+      } else {
+    result = await db
+        .from("workers")
+        .insert({
+            ...workerData,
+            is_active: true
+        });
+}
 
         if (result.error) {
             notice.textContent = "تعذر الحفظ: " + result.error.message;
