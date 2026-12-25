@@ -224,7 +224,14 @@ onclick="
     فتح حسابات الشركات
 </button>
 </div>
-<div class="card"><h3>التقارير</h3><p>التقارير المالية والإدارية</p></div>
+<div class="card">
+    <h3>التقارير المالية والإدارية</h3>
+    <p>التقرير المالي الشهري للمحل</p>
+    <button type="button"
+    onclick="openMonthlyReport()">
+        فتح التقرير الشهري
+    </button>
+</div>
  
 <div class="card">
     <h3>مصروفات المحل</h3>
@@ -622,7 +629,41 @@ hidden style="max-width:100%;margin:25px 0">
     </p>
 
 </section>
- 
+ <!-- التقرير المالي الشهري -->
+<section id="monthlyReportSection" class="panel"
+hidden style="max-width:100%;margin:25px 0">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <h2 style="color:#d6b66f">الأقصى – التقرير المالي الشهري</h2>
+
+        <button type="button"
+        onclick="document.getElementById('monthlyReportSection').hidden=true">
+            رجوع
+        </button>
+    </div>
+
+    <div class="card">
+        <h3>اختيار فترة التقرير</h3>
+
+        <label>الشهر والسنة</label>
+        <input id="reportMonth" type="month">
+
+        <button type="button" id="generateMonthlyReport">
+            عرض التقرير
+        </button>
+
+        <button type="button" id="printMonthlyReport">
+            طباعة التقرير
+        </button>
+    </div>
+
+    <p id="monthlyReportNotice"></p>
+
+    <div id="monthlyReportContent" class="card">
+        اختر الشهر ثم اضغط عرض التقرير.
+    </div>
+
+</section>
 <!-- قسم المصروفات -->
 <section id="expensesSection" class="panel"
 hidden style="max-width:100%;margin:25px 0">
@@ -3165,6 +3206,501 @@ document.getElementById("deliveryDate").value = companyToday();
 document.getElementById("companyPaymentDate").value = companyToday();
 
 // نهاية حسابات الشركات والموردين
+ // ==========================================
+// AL-AQSA - التقرير المالي الشهري
+// ==========================================
+
+let monthlyReportReady = false;
+
+function reportEscape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function reportMoney(value) {
+    return (Number(value) || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }) + " د.ل";
+}
+
+// فتح شاشة التقرير
+function openMonthlyReport() {
+    const section = document.getElementById("monthlyReportSection");
+
+    section.hidden = false;
+
+    const monthInput = document.getElementById("reportMonth");
+
+    if (!monthInput.value) {
+        monthInput.value = localToday().slice(0, 7);
+    }
+
+    document.getElementById("monthlyReportNotice").textContent = "";
+    document.getElementById("monthlyReportContent").textContent =
+        "اختر الشهر ثم اضغط عرض التقرير.";
+}
+
+// تجهيز التقرير
+async function generateMonthlyReport() {
+
+    const button = document.getElementById("generateMonthlyReport");
+    const notice = document.getElementById("monthlyReportNotice");
+    const content = document.getElementById("monthlyReportContent");
+    const monthValue = document.getElementById("reportMonth").value;
+
+    if (!/^\d{4}-\d{2}$/.test(monthValue)) {
+        notice.textContent = "يرجى اختيار الشهر والسنة.";
+        return;
+    }
+
+    const [year, month] = monthValue.split("-").map(Number);
+
+    const startDate = monthValue + "-01";
+    const endDate =
+        monthValue + "-" +
+        String(new Date(year, month, 0).getDate()).padStart(2, "0");
+
+    button.disabled = true;
+    notice.textContent = "جارٍ إعداد التقرير من قاعدة البيانات...";
+    content.textContent = "جارٍ تحميل البيانات...";
+
+    try {
+
+        const [
+            companiesResult,
+            transactionsResult,
+            expensesResult,
+            wastageResult,
+            debtsResult,
+            customerPaymentsResult,
+            advancesResult,
+            workersResult
+        ] = await Promise.all([
+
+            db.from("company_accounts")
+                .select("id, name"),
+
+            db.from("company_transactions")
+                .select("company_id, transaction_type, amount, transaction_date")
+                .lte("transaction_date", endDate),
+
+            db.from("expenses")
+                .select("amount, category, expense_date")
+                .gte("expense_date", startDate)
+                .lte("expense_date", endDate),
+
+            db.from("wastage")
+                .select("total_value, wastage_date")
+                .gte("wastage_date", startDate)
+                .lte("wastage_date", endDate),
+
+            db.from("customer_debts")
+                .select("total_amount"),
+
+            db.from("customer_debt_payments")
+                .select("amount, payment_date"),
+
+            db.from("advances")
+                .select("amount, advance_date")
+                .gte("advance_date", startDate)
+                .lte("advance_date", endDate),
+
+            db.from("workers")
+                .select("id, is_active")
+        ]);
+
+        const results = [
+            companiesResult,
+            transactionsResult,
+            expensesResult,
+            wastageResult,
+            debtsResult,
+            customerPaymentsResult,
+            advancesResult,
+            workersResult
+        ];
+
+        const failed = results.find(result => result.error);
+
+        if (failed) {
+            throw new Error(failed.error.message);
+        }
+
+        const companies = companiesResult.data || [];
+        const transactions = transactionsResult.data || [];
+        const expenses = expensesResult.data || [];
+        const wastage = wastageResult.data || [];
+        const debts = debtsResult.data || [];
+        const customerPayments = customerPaymentsResult.data || [];
+        const advances = advancesResult.data || [];
+        const workers = workersResult.data || [];
+
+        // حركات الموردين خلال الشهر
+        const monthlyTransactions = transactions.filter(t =>
+            t.transaction_date >= startDate &&
+            t.transaction_date <= endDate
+        );
+
+        const monthlyDeliveries = monthlyTransactions
+            .filter(t => t.transaction_type === "delivery")
+            .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+        const monthlySupplierPayments = monthlyTransactions
+            .filter(t => t.transaction_type === "payment")
+            .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+        const supplierRows = companies.map(company => {
+
+            const records = transactions.filter(t =>
+                t.company_id === company.id
+            );
+
+            const monthlyRecords = monthlyTransactions.filter(t =>
+                t.company_id === company.id
+            );
+
+            const totalDeliveries = records
+                .filter(t => t.transaction_type === "delivery")
+                .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+            const totalPaid = records
+                .filter(t => t.transaction_type === "payment")
+                .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+            const monthDelivery = monthlyRecords
+                .filter(t => t.transaction_type === "delivery")
+                .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+            const monthPaid = monthlyRecords
+                .filter(t => t.transaction_type === "payment")
+                .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+            return {
+                name: company.name,
+                monthDelivery,
+                monthPaid,
+                balance: totalDeliveries - totalPaid
+            };
+        });
+
+        const supplierBalance = supplierRows.reduce(
+            (sum, item) => sum + item.balance, 0
+        );
+
+        // المصروفات
+        const totalExpenses = expenses.reduce(
+            (sum, item) => sum + Number(item.amount || 0), 0
+        );
+
+        const expenseCategories = {};
+
+        expenses.forEach(item => {
+            const category = item.category || "أخرى";
+
+            expenseCategories[category] =
+                (expenseCategories[category] || 0) +
+                Number(item.amount || 0);
+        });
+
+        // التوالف
+        const totalWastage = wastage.reduce(
+            (sum, item) => sum + Number(item.total_value || 0), 0
+        );
+
+        // تحصيلات الزبائن خلال الشهر
+        const monthlyCustomerPayments = customerPayments.filter(payment =>
+            payment.payment_date >= startDate &&
+            payment.payment_date <= endDate
+        );
+
+        const totalCustomerCollected = monthlyCustomerPayments.reduce(
+            (sum, item) => sum + Number(item.amount || 0), 0
+        );
+
+        // رصيد ديون الزبائن الحالي
+        const totalCustomerDebts = debts.reduce(
+            (sum, item) => sum + Number(item.total_amount || 0), 0
+        );
+
+        const allCustomerPaid = customerPayments.reduce(
+            (sum, item) => sum + Number(item.amount || 0), 0
+        );
+
+        const currentCustomerBalance =
+            totalCustomerDebts - allCustomerPaid;
+
+        // السلف المسجلة خلال الشهر
+        const totalAdvances = advances.reduce(
+            (sum, item) => sum + Number(item.amount || 0), 0
+        );
+
+        // الموظفون
+        const activeWorkers = workers.filter(w => w.is_active === true).length;
+        const archivedWorkers = workers.filter(w => w.is_active === false).length;
+
+        const monthName = new Date(year, month - 1, 1)
+            .toLocaleDateString("ar-LY", {
+                month: "long",
+                year: "numeric"
+            });
+
+        // جدول الموردين
+        const supplierTable = supplierRows.map(item => `
+            <tr>
+                <td>${reportEscape(item.name)}</td>
+                <td>${reportMoney(item.monthDelivery)}</td>
+                <td>${reportMoney(item.monthPaid)}</td>
+                <td>${reportMoney(item.balance)}</td>
+            </tr>
+        `).join("");
+
+        // جدول المصروفات
+        const expenseTable = Object.entries(expenseCategories)
+            .map(([category, amount]) => `
+                <tr>
+                    <td>${reportEscape(category)}</td>
+                    <td>${reportMoney(amount)}</td>
+                </tr>
+            `).join("");
+
+        content.innerHTML = `
+            <div id="monthlyReportPrintArea">
+
+                <div style="text-align:center;border-bottom:2px solid #b99a5b;padding-bottom:15px">
+                    <h2 style="color:#d6b66f">AL-AQSA</h2>
+                    <h3>التقرير المالي الشهري</h3>
+                    <p>${reportEscape(monthName)}</p>
+                    <p>تاريخ إعداد التقرير: ${localToday()}</p>
+                </div>
+
+                <h3>أولاً: الشركات والموردون</h3>
+
+                <p>إجمالي البضاعة المستلمة خلال الشهر:
+                    <strong>${reportMoney(monthlyDeliveries)}</strong>
+                </p>
+
+                <p>المدفوع للموردين خلال الشهر:
+                    <strong>${reportMoney(monthlySupplierPayments)}</strong>
+                </p>
+
+                <p>صافي رصيد حسابات الموردين حتى نهاية الشهر:
+                    <strong>${reportMoney(supplierBalance)}</strong>
+                </p>
+
+                <div style="overflow-x:auto">
+                <table style="width:100%;text-align:right;border-collapse:collapse">
+                    <thead>
+                        <tr>
+                            <th>الشركة</th>
+                            <th>بضاعة الشهر</th>
+                            <th>مدفوع الشهر</th>
+                            <th>الرصيد حتى نهاية الشهر</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${supplierTable || "<tr><td colspan='4'>لا توجد شركات مسجلة.</td></tr>"}
+                    </tbody>
+                </table>
+                </div>
+
+                <h3>ثانياً: ديون الزبائن</h3>
+
+                <p>المبالغ المحصلة خلال الشهر:
+                    <strong>${reportMoney(totalCustomerCollected)}</strong>
+                </p>
+
+                <p>الرصيد الحالي المتبقي على الزبائن:
+                    <strong>${reportMoney(currentCustomerBalance)}</strong>
+                </p>
+
+                <p style="font-size:12px">
+                    تنبيه: رصيد الزبائن يعرض الوضع الحالي عند إعداد التقرير؛
+                    لأن الإضافات إلى حساب الزبون المسجل تُجمع في رصيد واحد
+                    دون سجل مستقل لكل إضافة.
+                </p>
+
+                <h3>ثالثاً: مصروفات المحل</h3>
+
+                <div style="overflow-x:auto">
+                <table style="width:100%;text-align:right;border-collapse:collapse">
+                    <thead>
+                        <tr>
+                            <th>نوع المصروف</th>
+                            <th>الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${expenseTable || "<tr><td colspan='2'>لا توجد مصروفات خلال الشهر.</td></tr>"}
+                    </tbody>
+                </table>
+                </div>
+
+                <h3>إجمالي المصروفات: ${reportMoney(totalExpenses)}</h3>
+
+                <h3>رابعاً: التوالف</h3>
+                <p>عدد سجلات التوالف: ${wastage.length}</p>
+                <p>إجمالي قيمة التوالف: <strong>${reportMoney(totalWastage)}</strong></p>
+
+                <h3>خامساً: الموظفون والسلف</h3>
+                <p>الموظفون النشطون: ${activeWorkers}</p>
+                <p>الموظفون المؤرشفون: ${archivedWorkers}</p>
+                <p>السلف المصروفة خلال الشهر: ${reportMoney(totalAdvances)}</p>
+
+                <p style="font-size:12px">
+                    لم يتم إدراج إجمالي المرتبات في هذا التقرير بعد؛
+                    يلزم ربط جدول المرتبات وأعمدته الفعلية أولاً.
+                </p>
+
+                <hr style="border-color:#b99a5b">
+
+                <p style="text-align:center;font-weight:bold">
+                    AL-AQSA MANAGEMENT SYSTEM
+                </p>
+
+                <p style="text-align:center;font-size:12px">
+                    تم إنشاء هذا التقرير من بيانات النظام.
+                </p>
+
+            </div>
+        `;
+
+        monthlyReportReady = true;
+
+        notice.textContent =
+            "تم إعداد التقرير الشهري من سجلات قاعدة البيانات بنجاح.";
+
+    } catch (error) {
+
+        monthlyReportReady = false;
+
+        notice.textContent =
+            "تعذر إعداد التقرير: " + error.message;
+
+        content.textContent = "يرجى مراجعة الاتصال بقاعدة البيانات.";
+
+    } finally {
+        button.disabled = false;
+    }
+}
+
+// زر عرض التقرير
+document.getElementById("generateMonthlyReport")
+.addEventListener("click", generateMonthlyReport);
+
+// زر الطباعة الحرارية
+document.getElementById("printMonthlyReport")
+.addEventListener("click", function() {
+
+    const notice = document.getElementById("monthlyReportNotice");
+    const content = document.getElementById("monthlyReportContent");
+
+    if (!monthlyReportReady ||
+        !content.querySelector("#monthlyReportPrintArea")) {
+        notice.textContent = "اعرض التقرير أولاً قبل الطباعة.";
+        return;
+    }
+
+    const printWindow = window.open("", "_blank", "width=450,height=750");
+
+    if (!printWindow) {
+        notice.textContent =
+            "يرجى السماح بالنوافذ المنبثقة حتى تتم الطباعة.";
+        return;
+    }
+
+    const reportHTML =
+        content.querySelector("#monthlyReportPrintArea").innerHTML;
+
+    printWindow.document.open();
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>AL-AQSA Monthly Financial Report</title>
+
+            <style>
+                * {
+                    box-sizing: border-box;
+                }
+
+                body {
+                    direction: rtl;
+                    text-align: right;
+                    font-family: Arial, sans-serif;
+                    width: 72mm;
+                    margin: auto;
+                    padding: 2mm;
+                    color: #000;
+                    background: #fff;
+                    font-size: 11px;
+                }
+
+                h2 {
+                    font-size: 19px;
+                    text-align: center;
+                }
+
+                h3 {
+                    font-size: 13px;
+                    border-bottom: 1px dashed #444;
+                    padding-bottom: 5px;
+                    margin-top: 16px;
+                }
+
+                p {
+                    line-height: 1.6;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 10px;
+                }
+
+                th, td {
+                    border-bottom: 1px dashed #777;
+                    padding: 5px 2px;
+                    text-align: right;
+                    overflow-wrap: anywhere;
+                }
+
+                @page {
+                    size: 80mm auto;
+                    margin: 3mm;
+                }
+
+                @media print {
+                    body {
+                        width: 72mm;
+                    }
+                }
+            </style>
+        </head>
+        <body>
+            ${reportHTML}
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+    printWindow.focus();
+
+    setTimeout(() => {
+        printWindow.print();
+    }, 500);
+});
+
+// ==========================================
+// نهاية التقرير المالي الشهري
+// ==========================================
 checkSession();
 </script>
 
