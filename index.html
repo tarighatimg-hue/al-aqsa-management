@@ -905,7 +905,7 @@ async function loadPayrollWorkers() {
     });
 
     if (notice) {
-        notice.textContent = data.length
+        notice.textContent = data && data.length
             ? "تم تحميل الموظفين بنجاح."
             : "لا يوجد موظفون نشطون.";
     }
