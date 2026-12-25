@@ -2853,15 +2853,54 @@ async function loadCompanyAccountSummary() {
         `;
     }).join("");
 }
-
-// اختيار شركة من الملخص
+ // اختيار شركة من الملخص وفتح كشف حسابها
 async function selectCompanyAccount(id) {
     const select = document.getElementById("companySelect");
-    select.value = id;
-    await loadCompanyTransactions(id);
-}
+    const notice = document.getElementById("companySystemNotice");
 
-// تحميل كشف حساب شركة
+    select.value = id;
+
+    if (select.value !== id) {
+        notice.textContent = "تعذر اختيار الشركة.";
+        return;
+    }
+
+    await loadCompanyTransactions(id);
+
+    document.getElementById("companyTransactionsList")
+        .scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+
+    notice.textContent = "تم فتح كشف حساب الشركة بنجاح.";
+}
+async function deleteCompanyTransaction(id) {
+
+    if (!confirm("هل أنت متأكد من حذف هذه الحركة؟")) return;
+
+    const companyId =
+        document.getElementById("companySelect").value;
+
+    const notice =
+        document.getElementById("companySystemNotice");
+
+    const { error } = await db
+        .from("company_transactions")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        notice.textContent = "تعذر الحذف: " + error.message;
+        return;
+    }
+
+    notice.textContent = "تم حذف الحركة بنجاح.";
+
+    await loadCompanyTransactions(companyId);
+    await loadCompanyAccountSummary();
+}
+// اختيار شركة من الملخص
 async function loadCompanyTransactions(companyId) {
     const list = document.getElementById("companyTransactionsList");
 
@@ -2887,8 +2926,6 @@ async function loadCompanyTransactions(companyId) {
         .filter(t => t.transaction_type === "payment")
         .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
-    const balance = deliveries - paid;
-
     document.getElementById("companyTotalDeliveries").textContent =
         companyMoney(deliveries);
 
@@ -2896,7 +2933,7 @@ async function loadCompanyTransactions(companyId) {
         companyMoney(paid);
 
     document.getElementById("companyRemainingBalance").textContent =
-        companyMoney(balance);
+        companyMoney(deliveries - paid);
 
     if (!records.length) {
         list.textContent = "لا توجد حركات مسجلة لهذه الشركة.";
@@ -2913,6 +2950,7 @@ async function loadCompanyTransactions(companyId) {
                     <th>المبلغ</th>
                     <th>المستلم</th>
                     <th>البيان</th>
+                    <th>الإجراءات</th>
                 </tr>
             </thead>
             <tbody>
@@ -2923,6 +2961,12 @@ async function loadCompanyTransactions(companyId) {
                         <td>${companyMoney(t.amount)}</td>
                         <td>${companyEscape(t.received_by || "-")}</td>
                         <td>${companyEscape(t.notes || "-")}</td>
+                        <td>
+                            <button type="button"
+                            onclick="deleteCompanyTransaction('${t.id}')">
+                                حذف
+                            </button>
+                        </td>
                     </tr>
                 `).join("")}
             </tbody>
@@ -2930,7 +2974,6 @@ async function loadCompanyTransactions(companyId) {
         </div>
     `;
 }
-
 // إضافة شركة جديدة
 document.getElementById("saveCompanyAccount")
 .addEventListener("click", async function() {
