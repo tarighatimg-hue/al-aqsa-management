@@ -198,10 +198,10 @@ footer{text-align:center;padding:30px;color:#aab5c2}
 <div class="card">
     <h3>الموظفون</h3>
     <p>إدارة بيانات العمال والموظفين</p>
-    <button type="button"
-  onclick="document.getElementById('employeesSection').hidden=false; loadEmployees()"
-        فتح قسم الموظفين
-    </button>
+   <button type="button"
+onclick="document.getElementById('employeesSection').hidden=false; loadEmployees()">
+    فتح قسم الموظفين
+</button>
 </div>
 <div class="card">
     <h3>المرتبات</h3>
@@ -1375,25 +1375,7 @@ async function loadEmployees() {
 }
 
 
-    list.innerHTML = employeesCache.map(worker => `
-        <div style="border:1px solid #b99a5b;padding:14px;margin:10px 0;border-radius:8px">
-            <h3 style="color:#d6b66f">${worker.full_name || ""}</h3>
-            <p>الوظيفة: ${worker.job_title || "غير محدد"}</p>
-            <p>الهاتف: ${worker.phone || "غير مسجل"}</p>
-            <p>الراتب الأساسي: ${Number(worker.basic_salary || 0).toFixed(2)} د.ل</p>
-            <p>تاريخ التعيين: ${worker.hire_date || "غير محدد"}</p>
-
-            <button type="button" data-edit-worker="${worker.id}">
-                تعديل
-            </button>
-
-            <button type="button" data-delete-worker="${worker.id}">
-                أرشفة
-            </button>
-        </div>
-    `).join("");
-}
-
+  
 // تعديل بيانات موظف
 function editWorker(id) {
     const worker = employeesCache.find(item => String(item.id) === String(id));
