@@ -285,6 +285,270 @@ button {
     }
 }
 
+
+/* AL-AQSA dashboard visual refresh */
+.dashboard-overview {
+    width: 100%;
+    display: grid;
+    gap: 24px;
+}
+.dashboard-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 18px;
+    padding: 22px;
+    border: 1px solid #34475c;
+    border-radius: 17px;
+    background: linear-gradient(120deg, #1b2b3d 0%, #152231 65%, #1c2937 100%);
+    box-shadow: 0 12px 28px rgba(0,0,0,.16);
+}
+.dashboard-title h2 {
+    color: #f2f4f7;
+    margin: 7px 0;
+    font-size: 25px;
+}
+.dashboard-title p,
+.dashboard-group-heading p,
+.dashboard-chart-heading p {
+    color: #aab8c7;
+    margin: 0;
+    line-height: 1.7;
+    font-size: 13px;
+}
+.dashboard-eyebrow {
+    color: #d6b66f;
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    font-weight: bold;
+}
+.dashboard-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    justify-content: flex-end;
+}
+.dashboard-toolbar label {
+    color: #cbd5df;
+    font-size: 12px;
+}
+.dashboard-toolbar input {
+    width: 160px;
+    margin: 0;
+    padding: 10px;
+    min-height: 42px;
+}
+.dashboard-toolbar button {
+    min-height: 42px;
+    padding: 10px 14px;
+}
+.connection-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 6px 11px;
+    border-radius: 30px;
+    color: #e7c979;
+    background: rgba(214,182,111,.12);
+    border: 1px solid rgba(214,182,111,.3);
+    font-size: 11px;
+    white-space: nowrap;
+}
+.connection-pill.is-online {
+    color: #8ce0b0;
+    background: rgba(76,180,117,.12);
+    border-color: rgba(76,180,117,.3);
+}
+.connection-pill.has-error {
+    color: #ffaaaa;
+    background: rgba(220,80,80,.12);
+    border-color: rgba(220,80,80,.3);
+}
+.dashboard-group {
+    display: grid;
+    gap: 12px;
+}
+.dashboard-group-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+.dashboard-group-heading h3 {
+    color: #f0f3f7;
+    margin: 0 0 3px;
+    font-size: 16px;
+}
+.dashboard-group-mark {
+    width: 4px;
+    height: 35px;
+    border-radius: 8px;
+    background: #d6b66f;
+    box-shadow: 0 0 12px rgba(214,182,111,.25);
+}
+.dashboard-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.dashboard-payroll-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dashboard-stat {
+    --dash-accent: #d6b66f;
+    min-width: 0;
+    padding: 17px;
+    border-radius: 14px;
+    border: 1px solid #34475a;
+    border-top: 2px solid var(--dash-accent);
+    background: linear-gradient(155deg, #202f40 0%, #182534 100%);
+    box-shadow: 0 7px 18px rgba(0,0,0,.13);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.dashboard-stat-label {
+    color: #bdc8d3;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.dashboard-stat strong {
+    color: #f4f6f8;
+    font-size: clamp(19px, 2vw, 25px);
+    line-height: 1.25;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+.dashboard-stat small {
+    color: #8797a8;
+    font-size: 10px;
+    line-height: 1.5;
+}
+.dashboard-stat.tone-gold { --dash-accent: #d6b66f; }
+.dashboard-stat.tone-blue { --dash-accent: #69a8dc; }
+.dashboard-stat.tone-green { --dash-accent: #65c895; }
+.dashboard-stat.tone-rose { --dash-accent: #d98585; }
+.dashboard-stat.tone-purple { --dash-accent: #a995dc; }
+.dashboard-chart-panel {
+    padding: 21px;
+    border: 1px solid #34475a;
+    border-radius: 17px;
+    background: linear-gradient(145deg, #1d2b3b, #152231);
+    box-shadow: 0 10px 24px rgba(0,0,0,.14);
+}
+.dashboard-chart-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+.dashboard-chart-heading h3 {
+    color: #f0f3f7;
+    margin: 6px 0;
+    font-size: 18px;
+}
+.dashboard-chart-tag {
+    flex: 0 0 auto;
+    border: 1px solid rgba(101,200,149,.3);
+    color: #8ce0b0;
+    background: rgba(76,180,117,.1);
+    border-radius: 30px;
+    padding: 6px 10px;
+    font-size: 10px;
+}
+.dashboard-chart-container {
+    height: 330px;
+    margin-top: 14px;
+    position: relative;
+}
+.dashboard-footnote,
+.dashboard-notice {
+    color: #9cabb9;
+    font-size: 11px;
+    line-height: 1.8;
+}
+.dashboard-footnote {
+    margin: 12px 0 0;
+    border-top: 1px solid rgba(170,184,199,.13);
+    padding-top: 10px;
+}
+.dashboard-notice {
+    margin: -8px 2px 0;
+}
+@media (max-width: 900px) {
+    .dashboard-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .dashboard-toolbar {
+        justify-content: flex-start;
+    }
+    .dashboard-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 560px) {
+    .dashboard-overview {
+        gap: 18px;
+    }
+    .dashboard-heading {
+        padding: 16px;
+        gap: 13px;
+    }
+    .dashboard-title h2 {
+        font-size: 21px;
+    }
+    .dashboard-toolbar {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+    }
+    .dashboard-toolbar label {
+        grid-column: 1 / -1;
+    }
+    .dashboard-toolbar input {
+        width: 100%;
+        min-width: 0;
+    }
+    .dashboard-toolbar button {
+        width: 100%;
+    }
+    .dashboard-toolbar .connection-pill {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+    .dashboard-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .dashboard-stat {
+        padding: 12px;
+        border-radius: 11px;
+    }
+    .dashboard-stat-label {
+        font-size: 11px;
+    }
+    .dashboard-stat strong {
+        font-size: clamp(16px, 4.5vw, 20px);
+    }
+    .dashboard-chart-panel {
+        padding: 14px;
+    }
+    .dashboard-chart-heading h3 {
+        font-size: 16px;
+    }
+    .dashboard-chart-tag {
+        font-size: 9px;
+        padding: 5px 8px;
+    }
+    .dashboard-chart-container {
+        height: 270px;
+    }
+}
+
 </style>
 </head>
 <body>
@@ -323,69 +587,141 @@ button {
 </div>
 <button id="logoutButton" type="button">تسجيل الخروج</button>
 </div>
-<section style="width:100%">
-<h2 style="color:#d6b66f">مؤشرات الأداء الرئيسية</h2>
-<p style="color:#aab5c2">ملخص مباشر للبيانات المسجلة في النظام</p>
 
-<div class="stats-grid">
+<section id="dashboardOverview" class="dashboard-overview">
 
-<div class="stat-card">
-<p>إجمالي الموظفين</p>
-<h2 id="statWorkers">—</h2>
-</div>
+    <div class="dashboard-heading">
+        <div class="dashboard-title">
+            <span class="dashboard-eyebrow">AL-AQSA • OWNER OVERVIEW</span>
+            <h2>ملخص أداء المحل</h2>
+            <p>نظرة واضحة على التشغيل والحسابات والمرتبات من مكان واحد.</p>
+        </div>
 
-<div class="stat-card">
-<p>إجمالي المصروفات</p>
-<h2 id="statExpenses">—</h2>
-</div>
+        <div class="dashboard-toolbar">
+            <label for="dashboardMonth">الفترة المالية</label>
+            <input id="dashboardMonth" type="month">
+            <button id="refreshDashboard" type="button">تحديث اللوحة</button>
+            <span id="statConnection" class="connection-pill">جارٍ الاتصال...</span>
+        </div>
+    </div>
 
-<div class="stat-card">
-<p>قيمة التوالف</p>
-<h2 id="statWastage">—</h2>
-</div>
+    <div class="dashboard-group">
+        <div class="dashboard-group-heading">
+            <span class="dashboard-group-mark"></span>
+            <div>
+                <h3>التشغيل والمتابعة</h3>
+                <p>مؤشرات النشاط خلال الشهر المختار</p>
+            </div>
+        </div>
 
-<div class="stat-card">
-<p>رصيد السلف المتبقي</p>
-<h2 id="statAdvances">—</h2>
-</div>
+        <div class="dashboard-kpis">
+            <article class="dashboard-stat tone-blue">
+                <span class="dashboard-stat-label">الموظفون النشطون</span>
+                <strong id="statWorkers">—</strong>
+                <small>عدد العاملين الحالي</small>
+            </article>
 
-<div class="stat-card">
-<p>إجمالي ديون الزبائن</p>
-<h2 id="statCustomerDebts">—</h2>
-</div>
+            <article class="dashboard-stat tone-gold">
+                <span class="dashboard-stat-label">مصروفات التشغيل</span>
+                <strong id="statExpenses">—</strong>
+                <small>خلال الشهر المختار</small>
+            </article>
 
-<div class="stat-card">
-<p>المبالغ المحصلة</p>
-<h2 id="statCustomerPaid">—</h2>
-</div>
+            <article class="dashboard-stat tone-rose">
+                <span class="dashboard-stat-label">قيمة التوالف</span>
+                <strong id="statWastage">—</strong>
+                <small>خلال الشهر المختار</small>
+            </article>
 
-<div class="stat-card">
-<p>المتبقي على الزبائن</p>
-<h2 id="statCustomerRemaining">—</h2>
-</div>
+            <article class="dashboard-stat tone-purple">
+                <span class="dashboard-stat-label">السلف المسجلة</span>
+                <strong id="statAdvances">—</strong>
+                <small>من نظام المرتبات الجديد</small>
+            </article>
+        </div>
+    </div>
 
-<div class="stat-card">
-<p>حالة الاتصال</p>
-<h2 id="statConnection" style="font-size:18px">جارٍ التحميل</h2>
-</div>
+    <div class="dashboard-group">
+        <div class="dashboard-group-heading">
+            <span class="dashboard-group-mark"></span>
+            <div>
+                <h3>الموردون والزبائن</h3>
+                <p>الدفعات والتحصيلات والأرصدة القائمة</p>
+            </div>
+        </div>
 
-</div>
+        <div class="dashboard-kpis">
+            <article class="dashboard-stat tone-green">
+                <span class="dashboard-stat-label">تحصيلات الزبائن</span>
+                <strong id="statCustomerPaid">—</strong>
+                <small>دفعات مستلمة خلال الشهر</small>
+            </article>
 
-<div class="analytics-panel">
-<h3>تحليل المصروفات والتوالف</h3>
-<p style="color:#aab5c2">
-مقارنة شهرية للقيم المسجلة خلال آخر ستة أشهر
-</p>
-<div class="chart-container">
-<canvas id="aqsaChart"></canvas>
-</div>
-<p class="stat-note">
-البيانات المعروضة مستخرجة من سجلات قاعدة البيانات.
-</p>
-</div>
+            <article class="dashboard-stat tone-blue">
+                <span class="dashboard-stat-label">ديون الزبائن المتبقية</span>
+                <strong id="statCustomerRemaining">—</strong>
+                <small>الرصيد حتى نهاية الشهر</small>
+            </article>
 
-<p id="analyticsNotice" style="color:#aab5c2"></p>
+            <article class="dashboard-stat tone-gold">
+                <span class="dashboard-stat-label">مدفوعات الموردين</span>
+                <strong id="statSupplierPayments">—</strong>
+                <small>دفعات خلال الشهر</small>
+            </article>
+
+            <article class="dashboard-stat tone-rose">
+                <span class="dashboard-stat-label">المستحق للموردين</span>
+                <strong id="statSupplierDue">—</strong>
+                <small>الأرصدة المستحقة حتى نهاية الشهر</small>
+            </article>
+        </div>
+    </div>
+
+    <div class="dashboard-group">
+        <div class="dashboard-group-heading">
+            <span class="dashboard-group-mark"></span>
+            <div>
+                <h3>المرتبات والاستحقاقات</h3>
+                <p>الصرف الفعلي والمتبقي من مرتبات الفترة المختارة</p>
+            </div>
+        </div>
+
+        <div class="dashboard-kpis dashboard-payroll-kpis">
+            <article class="dashboard-stat tone-green">
+                <span class="dashboard-stat-label">المرتبات المصروفة</span>
+                <strong id="statPayrollPaid">—</strong>
+                <small>حسب تاريخ الصرف خلال الشهر</small>
+            </article>
+
+            <article class="dashboard-stat tone-gold">
+                <span class="dashboard-stat-label">مرتبات لم تُصرف بالكامل</span>
+                <strong id="statPayrollDue">—</strong>
+                <small>المتبقي من كشوف الشهر المختار</small>
+            </article>
+        </div>
+    </div>
+
+    <div class="dashboard-chart-panel">
+        <div class="dashboard-chart-heading">
+            <div>
+                <span class="dashboard-eyebrow">FINANCIAL ACTIVITY</span>
+                <h3>الحركة المالية خلال آخر 6 أشهر</h3>
+                <p>مقارنة المصروفات والتوالف والتحصيلات ودفعات الموردين والمرتبات.</p>
+            </div>
+            <span class="dashboard-chart-tag">بيانات فعلية</span>
+        </div>
+        <div class="dashboard-chart-container">
+            <canvas id="aqsaChart"></canvas>
+        </div>
+        <p class="dashboard-footnote">
+            التحصيلات هنا تعني دفعات ديون الزبائن المسجلة، وليست مبيعات.
+            ولا يعرض النظام أرباحاً أو إيرادات مبيعات لعدم وجود سجل مبيعات مستقل.
+        </p>
+    </div>
+
+    <p id="analyticsNotice" class="dashboard-notice"></p>
 </section>
+
 <div class="grid">
 <div class="card">
     <h3>الموظفون</h3>
@@ -2775,96 +3111,171 @@ function setStat(id, value) {
     document.getElementById(id).textContent = value;
 }
 
-// إنشاء قائمة آخر ستة أشهر
-function getLastSixMonths() {
+// إنشاء الأشهر الستة المنتهية عند الفترة المختارة
+function getLastSixMonths(anchorValue) {
     const months = [];
-    const now = new Date();
+    const parts = /^\d{4}-\d{2}$/.test(anchorValue || "")
+        ? anchorValue.split("-").map(Number)
+        : localToday().slice(0, 7).split("-").map(Number);
+
+    const anchor = new Date(parts[0], parts[1] - 1, 1);
 
     for (let i = 5; i >= 0; i--) {
-        const date = new Date(
-            now.getFullYear(),
-            now.getMonth() - i,
-            1
-        );
+        const date = new Date(anchor.getFullYear(), anchor.getMonth() - i, 1);
+        const key = date.getFullYear() + "-" +
+            String(date.getMonth() + 1).padStart(2, "0");
 
         months.push({
-            key: date.getFullYear() + "-" +
-                String(date.getMonth() + 1).padStart(2, "0"),
-            label: date.toLocaleDateString("ar", {
+            key,
+            label: date.toLocaleDateString("ar-LY", {
                 month: "short",
-                year: "numeric"
+                year: "2-digit"
             }),
             expenses: 0,
-            wastage: 0
+            wastage: 0,
+            customerCollections: 0,
+            supplierPayments: 0,
+            payrollPayments: 0
         });
     }
 
     return months;
 }
 
-// تحديث الرسم البياني
+
+// تجميع أي حركة مالية داخل الأشهر الستة
+function addMonthlyMovement(months, rows, dateField, amountField, targetField) {
+    (rows || []).forEach(item => {
+        const key = String(item[dateField] || "").slice(0, 7);
+        const month = months.find(m => m.key === key);
+        if (month) {
+            month[targetField] += Number(item[amountField] || 0);
+        }
+    });
+}
+
+
+// رسم مقارنة متعددة المؤشرات
 function updateAqsaChart(months) {
     const canvas = document.getElementById("aqsaChart");
 
-    if (!canvas || typeof Chart === "undefined") {
-        return;
-    }
+    if (!canvas || typeof Chart === "undefined") return;
 
-    if (aqsaChart) {
-        aqsaChart.destroy();
-    }
+    if (aqsaChart) aqsaChart.destroy();
 
     aqsaChart = new Chart(canvas, {
-        type: "bar",
-
+        type: "line",
         data: {
             labels: months.map(m => m.label),
-
             datasets: [
                 {
-                    label: "المصروفات",
+                    label: "مصروفات التشغيل",
                     data: months.map(m => m.expenses),
-                    backgroundColor: "#d6b66f",
-                    borderRadius: 6
+                    borderColor: "#d6b66f",
+                    backgroundColor: "rgba(214,182,111,.10)",
+                    pointBackgroundColor: "#d6b66f",
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    borderWidth: 2,
+                    tension: .32
                 },
                 {
                     label: "التوالف",
                     data: months.map(m => m.wastage),
-                    backgroundColor: "#5b91b8",
-                    borderRadius: 6
+                    borderColor: "#d98585",
+                    backgroundColor: "rgba(217,133,133,.08)",
+                    pointBackgroundColor: "#d98585",
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    borderWidth: 2,
+                    tension: .32
+                },
+                {
+                    label: "تحصيلات الزبائن",
+                    data: months.map(m => m.customerCollections),
+                    borderColor: "#65c895",
+                    backgroundColor: "rgba(101,200,149,.08)",
+                    pointBackgroundColor: "#65c895",
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    borderWidth: 2,
+                    tension: .32
+                },
+                {
+                    label: "مدفوعات الموردين",
+                    data: months.map(m => m.supplierPayments),
+                    borderColor: "#69a8dc",
+                    backgroundColor: "rgba(105,168,220,.08)",
+                    pointBackgroundColor: "#69a8dc",
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    borderWidth: 2,
+                    tension: .32
+                },
+                {
+                    label: "المرتبات المصروفة",
+                    data: months.map(m => m.payrollPayments),
+                    borderColor: "#a995dc",
+                    backgroundColor: "rgba(169,149,220,.08)",
+                    pointBackgroundColor: "#a995dc",
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    borderWidth: 2,
+                    tension: .32
                 }
             ]
         },
-
         options: {
             responsive: true,
             maintainAspectRatio: false,
-
+            interaction: {
+                mode: "index",
+                intersect: false
+            },
             plugins: {
                 legend: {
+                    position: "bottom",
+                    rtl: true,
                     labels: {
-                        color: "#ffffff"
+                        color: "#d5dee7",
+                        usePointStyle: true,
+                        pointStyle: "circle",
+                        boxWidth: 7,
+                        padding: 16,
+                        font: { size: 10 }
+                    }
+                },
+                tooltip: {
+                    rtl: true,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ": " +
+                                money(context.parsed.y) + " د.ل";
+                        }
                     }
                 }
             },
-
             scales: {
                 x: {
                     ticks: {
-                        color: "#ffffff"
+                        color: "#aab8c7",
+                        maxRotation: 0,
+                        minRotation: 0
                     },
                     grid: {
-                        color: "rgba(255,255,255,.08)"
+                        color: "rgba(255,255,255,.045)"
                     }
                 },
-
                 y: {
                     beginAtZero: true,
                     ticks: {
-                        color: "#ffffff"
+                        color: "#aab8c7",
+                        callback: function(value) {
+                            return Number(value).toLocaleString("en-US");
+                        }
                     },
                     grid: {
-                        color: "rgba(255,255,255,.08)"
+                        color: "rgba(255,255,255,.075)"
                     }
                 }
             }
@@ -2876,13 +3287,29 @@ function updateAqsaChart(months) {
 async function loadDashboardStats() {
     const connection = document.getElementById("statConnection");
     const notice = document.getElementById("analyticsNotice");
+    const monthInput = document.getElementById("dashboardMonth");
 
-    if (!connection || !notice) {
+    if (!connection || !notice || !monthInput) return;
+
+    const monthValue = monthInput.value || localToday().slice(0, 7);
+
+    if (!/^\d{4}-\d{2}$/.test(monthValue)) {
+        notice.textContent = "يرجى اختيار شهر صحيح.";
         return;
     }
 
-    connection.textContent = "جارٍ التحميل...";
-    notice.textContent = "";
+    monthInput.value = monthValue;
+
+    const parts = monthValue.split("-").map(Number);
+    const year = parts[0];
+    const monthNumber = parts[1];
+    const startDate = monthValue + "-01";
+    const endDate = monthValue + "-" +
+        String(new Date(year, monthNumber, 0).getDate()).padStart(2, "0");
+
+    connection.textContent = "جارٍ التحديث...";
+    connection.classList.remove("is-online", "has-error");
+    notice.textContent = "يتم تحديث المؤشرات من سجلات النظام...";
 
     try {
         const [
@@ -2891,28 +3318,47 @@ async function loadDashboardStats() {
             wastageResult,
             advancesResult,
             debtsResult,
-            paymentsResult
+            customerPaymentsResult,
+            supplierTransactionsResult,
+            payrollPeriodsResult,
+            payrollPaymentsResult
         ] = await Promise.all([
+            db.from("workers")
+                .select("id")
+                .eq("is_active", true),
 
-          db.from("workers")
-    .select("id")
-    .eq("is_active", true),
-
-         
             db.from("expenses")
-                .select("amount, expense_date"),
+                .select("amount, expense_date")
+                .lte("expense_date", endDate),
 
             db.from("wastage")
-                .select("total_value, wastage_date"),
+                .select("total_value, wastage_date")
+                .lte("wastage_date", endDate),
 
-            db.from("advances")
-                .select("amount, deducted_amount"),
+            db.from("aqsa_worker_advances")
+                .select("amount, advance_date")
+                .lte("advance_date", endDate),
 
             db.from("customer_debts")
-                .select("total_amount"),
+                .select("total_amount, debt_date")
+                .lte("debt_date", endDate),
 
             db.from("customer_debt_payments")
-                .select("amount")
+                .select("amount, payment_date")
+                .lte("payment_date", endDate),
+
+            db.from("company_transactions")
+                .select("company_id, transaction_type, amount, transaction_date")
+                .lte("transaction_date", endDate),
+
+            db.from("aqsa_payroll_periods")
+                .select("id, net_amount, period_year, period_month")
+                .eq("period_year", year)
+                .eq("period_month", monthNumber),
+
+            db.from("aqsa_payroll_payments")
+                .select("payroll_id, amount, payment_date")
+                .lte("payment_date", endDate)
         ]);
 
         const results = [
@@ -2921,149 +3367,154 @@ async function loadDashboardStats() {
             wastageResult,
             advancesResult,
             debtsResult,
-            paymentsResult
+            customerPaymentsResult,
+            supplierTransactionsResult,
+            payrollPeriodsResult,
+            payrollPaymentsResult
         ];
 
         const failed = results.find(result => result.error);
-
-        if (failed) {
-            connection.textContent = "يوجد خطأ";
-
-            notice.textContent =
-                "تعذر تحميل الإحصائيات: " +
-                failed.error.message;
-
-            return;
-        }
+        if (failed) throw new Error(failed.error.message);
 
         const workers = workersResult.data || [];
         const expenses = expensesResult.data || [];
         const wastage = wastageResult.data || [];
         const advances = advancesResult.data || [];
         const debts = debtsResult.data || [];
-        const payments = paymentsResult.data || [];
+        const customerPayments = customerPaymentsResult.data || [];
+        const supplierTransactions = supplierTransactionsResult.data || [];
+        const payrollPeriods = payrollPeriodsResult.data || [];
+        const payrollPayments = payrollPaymentsResult.data || [];
 
-        // إجمالي المصروفات
-        const totalExpenses = expenses.reduce(
-            (sum, item) =>
-                sum + Number(item.amount || 0),
-            0
+        const isInSelectedMonth = date =>
+            Boolean(date && date >= startDate && date <= endDate);
+
+        const sumAmount = (rows, field) =>
+            (rows || []).reduce((sum, item) =>
+                sum + Number(item[field] || 0), 0);
+
+        // التشغيل خلال الشهر المختار.
+        const monthlyExpenses = expenses.filter(item =>
+            isInSelectedMonth(item.expense_date)
+        );
+        const monthlyWastage = wastage.filter(item =>
+            isInSelectedMonth(item.wastage_date)
+        );
+        const monthlyAdvances = advances.filter(item =>
+            isInSelectedMonth(item.advance_date)
         );
 
-        // إجمالي التوالف
-        const totalWastage = wastage.reduce(
-            (sum, item) =>
-                sum + Number(item.total_value || 0),
-            0
+        // أرصدة الزبائن حتى نهاية الفترة المختارة.
+        const customerDebtTotal = sumAmount(debts, "total_amount");
+        const customerPaidTotal = sumAmount(customerPayments, "amount");
+        const customerRemaining = Math.max(
+            customerDebtTotal - customerPaidTotal, 0
         );
 
-        // السلفيات المتبقية
-        const totalAdvances = advances.reduce(
-            (sum, item) =>
-                sum + Math.max(
-                    0,
-                    Number(item.amount || 0) -
-                    Number(item.deducted_amount || 0)
-                ),
-            0
+        // تحصيلات الزبائن خلال الشهر فقط.
+        const monthlyCustomerPayments = customerPayments.filter(item =>
+            isInSelectedMonth(item.payment_date)
         );
 
-        // إجمالي ديون العملاء
-        const totalDebts = debts.reduce(
-            (sum, item) =>
-                sum + Number(item.total_amount || 0),
-            0
+        // حساب رصيد كل مورد بصورة مستقلة حتى لا نخصم رصيداً مقدماً
+        // لمورد من مديونية مورد آخر.
+        const supplierBalances = {};
+        supplierTransactions.forEach(item => {
+            const key = String(item.company_id || "unknown");
+            if (!supplierBalances[key]) supplierBalances[key] = 0;
+
+            const amount = Number(item.amount || 0);
+            if (item.transaction_type === "delivery") {
+                supplierBalances[key] += amount;
+            } else if (item.transaction_type === "payment") {
+                supplierBalances[key] -= amount;
+            }
+        });
+
+        const supplierDue = Object.values(supplierBalances).reduce(
+            (sum, balance) => sum + Math.max(balance, 0), 0
         );
 
-        // إجمالي المبالغ المسددة
-        const totalPaid = payments.reduce(
-            (sum, item) =>
-                sum + Number(item.amount || 0),
-            0
+        const monthlySupplierPayments = supplierTransactions.filter(item =>
+            item.transaction_type === "payment" &&
+            isInSelectedMonth(item.transaction_date)
         );
 
-        // عرض الإحصائيات
+        // مدفوعات المرتبات: تُحسب بحسب تاريخ الصرف الفعلي.
+        const monthlyPayrollPayments = payrollPayments.filter(item =>
+            isInSelectedMonth(item.payment_date)
+        );
+
+        const paidByPayroll = {};
+        payrollPayments.forEach(item => {
+            const key = String(item.payroll_id);
+            paidByPayroll[key] = (paidByPayroll[key] || 0) +
+                Number(item.amount || 0);
+        });
+
+        // المتبقي من كشوف شهر المرتب المختار، بعد جميع الدفعات المسجلة
+        // حتى نهاية الشهر المختار.
+        const payrollDue = payrollPeriods.reduce((sum, period) => {
+            const net = Number(period.net_amount || 0);
+            const paid = paidByPayroll[String(period.id)] || 0;
+            return sum + Math.max(net - paid, 0);
+        }, 0);
+
+        // تحديث المؤشرات.
         setStat("statWorkers", workers.length);
+        setStat("statExpenses", money(sumAmount(monthlyExpenses, "amount")) + " د.ل");
+        setStat("statWastage", money(sumAmount(monthlyWastage, "total_value")) + " د.ل");
+        setStat("statAdvances", money(sumAmount(monthlyAdvances, "amount")) + " د.ل");
+        setStat("statCustomerPaid", money(sumAmount(monthlyCustomerPayments, "amount")) + " د.ل");
+        setStat("statCustomerRemaining", money(customerRemaining) + " د.ل");
+        setStat("statSupplierPayments", money(sumAmount(monthlySupplierPayments, "amount")) + " د.ل");
+        setStat("statSupplierDue", money(supplierDue) + " د.ل");
+        setStat("statPayrollPaid", money(sumAmount(monthlyPayrollPayments, "amount")) + " د.ل");
+        setStat("statPayrollDue", money(payrollDue) + " د.ل");
 
-        setStat(
-            "statExpenses",
-            money(totalExpenses) + " د.ل"
+        // بناء الرسم للستة أشهر المنتهية عند الشهر المحدد.
+        const months = getLastSixMonths(monthValue);
+        addMonthlyMovement(months, expenses, "expense_date", "amount", "expenses");
+        addMonthlyMovement(months, wastage, "wastage_date", "total_value", "wastage");
+        addMonthlyMovement(months, customerPayments, "payment_date", "amount", "customerCollections");
+
+        const supplierPaymentRows = supplierTransactions.filter(item =>
+            item.transaction_type === "payment"
         );
-
-        setStat(
-            "statWastage",
-            money(totalWastage) + " د.ل"
-        );
-
-        setStat(
-            "statAdvances",
-            money(totalAdvances) + " د.ل"
-        );
-
-        setStat(
-            "statCustomerDebts",
-            money(totalDebts) + " د.ل"
-        );
-
-        setStat(
-            "statCustomerPaid",
-            money(totalPaid) + " د.ل"
-        );
-
-        setStat(
-            "statCustomerRemaining",
-            money(totalDebts - totalPaid) + " د.ل"
-        );
-
-        // تجهيز بيانات الرسم البياني
-        const months = getLastSixMonths();
-
-        expenses.forEach(item => {
-            const key = String(
-                item.expense_date || ""
-            ).slice(0, 7);
-
-            const month = months.find(
-                m => m.key === key
-            );
-
-            if (month) {
-                month.expenses += Number(item.amount || 0);
-            }
-        });
-
-        wastage.forEach(item => {
-            const key = String(
-                item.wastage_date || ""
-            ).slice(0, 7);
-
-            const month = months.find(
-                m => m.key === key
-            );
-
-            if (month) {
-                month.wastage += Number(item.total_value || 0);
-            }
-        });
+        addMonthlyMovement(months, supplierPaymentRows, "transaction_date", "amount", "supplierPayments");
+        addMonthlyMovement(months, payrollPayments, "payment_date", "amount", "payrollPayments");
 
         updateAqsaChart(months);
 
         connection.textContent = "متصل ✓";
-
+        connection.classList.add("is-online");
         notice.textContent =
-            "تم تحميل الإحصائيات من قاعدة البيانات بنجاح.";
+            "تم تحديث لوحة التحكم لشهر " +
+            new Date(year, monthNumber - 1, 1).toLocaleDateString("ar-LY", {
+                month: "long",
+                year: "numeric"
+            }) +
+            ". الأرصدة تراكمية حتى نهاية الفترة، وبقية المؤشرات تخص الشهر المختار.";
 
     } catch (error) {
-
-        connection.textContent = "غير متصل";
-
+        connection.textContent = "تعذر التحديث";
+        connection.classList.add("has-error");
         notice.textContent =
-            "حدث خطأ أثناء تحميل لوحة التحكم: " +
-            error.message;
+            "لم تكتمل قراءة مؤشرات اللوحة: " + error.message;
     }
 }
 
+
+// أدوات التحكم بالفترة وتحديث اللوحة.
+document.getElementById("refreshDashboard")
+    .addEventListener("click", loadDashboardStats);
+
+document.getElementById("dashboardMonth")
+    .addEventListener("change", loadDashboardStats);
+
 // تجهيز التواريخ الافتراضية
+document.getElementById("dashboardMonth").value = localToday().slice(0, 7);
+
 document.getElementById("expenseDate").value = localToday();
 document.getElementById("wasteDate").value = localToday();
 document.getElementById("customerDate").value = localToday();
