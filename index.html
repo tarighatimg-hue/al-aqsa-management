@@ -787,6 +787,45 @@ button:disabled { cursor: wait; box-shadow: none; }
 .company-print-hint{color:#aebdca;font-size:12px;line-height:1.7}
 @media(max-width:600px){.company-print-hint{width:100%}}
 
+
+/* Account password settings */
+.header-actions #accountSettingsButton {
+    background: linear-gradient(135deg,#263747,#1b2936);
+    color:#f0d99d;
+    border-color:#8e774b;
+}
+.section-topline {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:14px;flex-wrap:wrap;margin-bottom:16px;
+}
+.password-settings-card { max-width:760px; }
+.password-settings-note {
+    color:#b9c6d2;font-size:13px;line-height:1.8;
+    margin:0 0 18px;
+}
+.password-fields {
+    display:grid;grid-template-columns:1fr;gap:14px;
+}
+.password-fields label {
+    display:block;color:#e8edf2;font-weight:600;font-size:13px;
+    margin-bottom:6px;
+}
+.password-fields input {
+    width:100%;min-height:46px;padding:12px 13px;
+    background:#101923;color:#fff;border:1px solid #526171;
+    border-radius:10px;font:inherit;
+}
+.password-form-actions {
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;
+}
+#accountPasswordNotice {
+    color:#d7c18c;font-size:13px;line-height:1.7;
+}
+@media(max-width:560px) {
+    .header-actions #accountSettingsButton { flex:1 1 100%;width:100%; }
+    .password-form-actions button { width:100%; }
+}
+
 </style>
 </head>
 <body>
@@ -825,6 +864,7 @@ button:disabled { cursor: wait; box-shadow: none; }
 </div>
 <div class="header-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
 <button id="installAppButton" type="button" hidden>تثبيت التطبيق</button>
+<button id="accountSettingsButton" type="button" onclick="openAccountSettings()">إعدادات الحساب</button>
 <button id="logoutButton" type="button">تسجيل الخروج</button>
 </div>
 </div>
@@ -1742,6 +1782,52 @@ hidden style="max-width:100%;margin:25px 0">
 </div>
 
 <div id="customerDebtsList"></div>
+
+<section id="accountSettingsSection" class="panel account-settings-panel"
+hidden style="max-width:100%;margin:25px 0">
+    <div class="section-topline">
+        <div>
+            <span class="dashboard-eyebrow">ACCOUNT SECURITY</span>
+            <h2 style="color:#d6b66f;margin:5px 0">إعدادات الحساب</h2>
+            <p style="color:#b9c6d2;margin:0">تغيير كلمة مرور الدخول الخاصة بحسابك.</p>
+        </div>
+        <button type="button" class="back-to-sections" onclick="aqsaBackToQuickAccess()">رجوع للأقسام</button>
+    </div>
+
+    <div class="card password-settings-card">
+        <h3>تغيير كلمة المرور</h3>
+        <p class="password-settings-note">
+            أدخل كلمة المرور الحالية للتحقق من هويتك، ثم اكتب كلمة المرور الجديدة وأكدها.
+            بريد الدخول الحالي لن يتغير.
+        </p>
+
+        <form id="changePasswordForm" autocomplete="on">
+            <div class="password-fields">
+                <div>
+                    <label for="currentAccountPassword">كلمة المرور الحالية</label>
+                    <input id="currentAccountPassword" name="current-password"
+                        type="password" autocomplete="current-password"
+                        placeholder="اكتب كلمة المرور الحالية" required>
+                </div>
+                <div>
+                    <label for="newAccountPassword">كلمة المرور الجديدة</label>
+                    <input id="newAccountPassword" name="new-password"
+                        type="password" autocomplete="new-password"
+                        minlength="8" placeholder="8 أحرف على الأقل" required>
+                </div>
+                <div>
+                    <label for="confirmAccountPassword">تأكيد كلمة المرور الجديدة</label>
+                    <input id="confirmAccountPassword" name="confirm-password"
+                        type="password" autocomplete="new-password"
+                        minlength="8" placeholder="أعد كتابة كلمة المرور الجديدة" required>
+                </div>
+            </div>
+            <div class="password-form-actions">
+                <button id="saveAccountPassword" type="submit">حفظ كلمة المرور الجديدة</button>
+                <span id="accountPasswordNotice" role="status" aria-live="polite"></span>
+            </div>
+        </form>
+    </div>
 </section>
 
 </main>
@@ -2589,7 +2675,8 @@ const aqsaPanelIds = [
     "monthlyReportSection",
     "expensesSection",
     "wastageSection",
-    "customerDebtsSection"
+    "customerDebtsSection",
+    "accountSettingsSection"
 ];
 
 function aqsaShowSection(sectionId) {
@@ -5657,6 +5744,87 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
             .catch(error => console.warn("تعذر تسجيل خدمة التطبيق:", error));
     });
 }
+
+function openAccountSettings() {
+    aqsaShowSection("accountSettingsSection");
+    const form = document.getElementById("changePasswordForm");
+    if (form) form.reset();
+    const notice = document.getElementById("accountPasswordNotice");
+    if (notice) notice.textContent = "";
+}
+
+document.getElementById("changePasswordForm")
+.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const currentPassword = document.getElementById("currentAccountPassword").value;
+    const newPassword = document.getElementById("newAccountPassword").value;
+    const confirmPassword = document.getElementById("confirmAccountPassword").value;
+    const button = document.getElementById("saveAccountPassword");
+    const notice = document.getElementById("accountPasswordNotice");
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+        notice.textContent = "يرجى تعبئة جميع حقول كلمة المرور.";
+        return;
+    }
+
+    if (newPassword.length < 8) {
+        notice.textContent = "كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.";
+        return;
+    }
+
+    if (newPassword !== confirmPassword) {
+        notice.textContent = "تأكيد كلمة المرور غير مطابق.";
+        return;
+    }
+
+    if (newPassword === currentPassword) {
+        notice.textContent = "اختر كلمة مرور جديدة مختلفة عن الحالية.";
+        return;
+    }
+
+    button.disabled = true;
+    notice.textContent = "جارٍ التحقق من كلمة المرور الحالية...";
+
+    try {
+        const { data: userResult, error: userError } = await db.auth.getUser();
+        if (userError) throw userError;
+
+        const currentUser = userResult && userResult.user;
+        if (!currentUser || !currentUser.email) {
+            throw new Error("تعذر تحديد بريد حساب الدخول الحالي.");
+        }
+
+        const { data: reauthData, error: reauthError } = await db.auth.signInWithPassword({
+            email: currentUser.email,
+            password: currentPassword
+        });
+
+        if (reauthError) {
+            notice.textContent = "كلمة المرور الحالية غير صحيحة، لم يتم إجراء أي تغيير.";
+            return;
+        }
+
+        if (!reauthData.user || reauthData.user.id !== currentUser.id) {
+            throw new Error("تعذر التحقق من الحساب الحالي.");
+        }
+
+        notice.textContent = "تم التحقق. جارٍ حفظ كلمة المرور الجديدة...";
+
+        const { error: updateError } = await db.auth.updateUser({
+            password: newPassword
+        });
+
+        if (updateError) throw updateError;
+
+        document.getElementById("changePasswordForm").reset();
+        notice.textContent = "تم تغيير كلمة المرور بنجاح. استخدم كلمة المرور الجديدة في تسجيل الدخول القادم.";
+    } catch (error) {
+        notice.textContent = "تعذر تغيير كلمة المرور: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
 
 checkSession();
 </script>
