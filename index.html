@@ -212,28 +212,17 @@ onclick="openPayrollSection()">
 </button>
 </div>
 <div class="card">
-    <h3>الشركات</h3>
-    <p>إدارة الموردين وحساباتهم</p>
-    <button type="button"
-    onclick="document.getElementById('companiesSection').hidden=false">
-        فتح حسابات الشركات
-    </button>
-</div>
-<div class="card">
-    <h3>المدفوعات</h3>
-    <p>تسجيل ومتابعة الحركات المالية</p>
-    <button type="button"
-    onclick="document.getElementById('paymentsSection').hidden=false">
-        فتح المدفوعات
-    </button>
-</div>
-<div class="card">
-    <h3>الديون</h3>
-    <p>متابعة ديون الشركات والمبالغ المستحقة</p>
-    <button type="button"
-    onclick="document.getElementById('debtsSection').hidden=false">
-        فتح قسم الديون
-    </button>
+    <h3>حسابات الشركات والموردين</h3>
+    <p>تسجيل البضاعة المستلمة والمدفوعات ومتابعة المتبقي لكل شركة</p>
+  <button type="button"
+onclick="
+    document.getElementById('companiesSection').hidden=false;
+    document.getElementById('paymentsSection').hidden=true;
+    document.getElementById('debtsSection').hidden=true;
+    loadCompanyAccounts();
+">
+    فتح حسابات الشركات
+</button>
 </div>
 <div class="card"><h3>التقارير</h3><p>التقارير المالية والإدارية</p></div>
  
@@ -405,50 +394,95 @@ hidden style="max-width:100%;margin:25px 0">
 
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
         <h2 style="color:#d6b66f">حسابات الشركات والموردين</h2>
-
         <button type="button"
         onclick="document.getElementById('companiesSection').hidden=true">
             رجوع
         </button>
     </div>
 
-    <h3>بيانات الشركة</h3>
-
-    <div class="grid">
-        <div>
-            <label>اسم الشركة</label>
-            <input id="companyName" type="text"
-            placeholder="اسم الشركة">
+    <div class="card">
+        <h3>إضافة شركة جديدة</h3>
+        <div class="grid">
+            <div>
+                <label>اسم الشركة</label>
+                <input id="companyName" type="text" placeholder="اسم الشركة">
+            </div>
+            <div>
+                <label>رقم الهاتف</label>
+                <input id="companyPhone" type="tel" placeholder="رقم الهاتف">
+            </div>
         </div>
-
-        <div>
-            <label>رقم الهاتف</label>
-            <input id="companyPhone" type="tel"
-            placeholder="رقم الهاتف">
-        </div>
-
-        <div>
-            <label>إجمالي الفواتير</label>
-            <input id="companyInvoices" type="number"
-            min="0" step="0.01" placeholder="0">
-        </div>
-
-        <div>
-            <label>إجمالي المدفوعات</label>
-            <input id="companyPayments" type="number"
-            min="0" step="0.01" placeholder="0">
-        </div>
+        <button type="button" id="saveCompanyAccount">حفظ الشركة</button>
     </div>
 
     <div class="card">
-        <h3>المبلغ المتبقي على الشركة</h3>
-        <h2 id="companyRemaining">0.00 دينار</h2>
+        <h3>اختيار الشركة</h3>
+        <select id="companySelect">
+            <option value="">اختر الشركة</option>
+        </select>
+        <p id="companySystemNotice"></p>
     </div>
 
-    <p id="companyNotice">
-        حاسبة أولية لحسابات الشركات. الحفظ وكشف الحساب التفصيلي
-        سيتم تفعليهما بعد ربط قاعدة البيانات.
-    </p>
+    <div class="grid">
+
+        <div class="card">
+            <h3>تسجيل بضاعة مستلمة</h3>
+            <label>قيمة البضاعة بالدينار</label>
+            <input id="deliveryAmount" type="number" min="0.01" step="0.01">
+            <label>تاريخ الاستلام</label>
+            <input id="deliveryDate" type="date">
+            <label>البيان</label>
+            <input id="deliveryNotes" type="text" placeholder="تفاصيل البضاعة">
+            <button type="button" id="saveCompanyDelivery">حفظ التوريدة</button>
+        </div>
+
+        <div class="card">
+            <h3>تسجيل دفعة للشركة</h3>
+            <label>المبلغ المدفوع بالدينار</label>
+            <input id="companyPaymentAmount" type="number" min="0.01" step="0.01">
+            <label>تاريخ الدفع</label>
+            <input id="companyPaymentDate" type="date">
+            <label>اسم المستلم أو الجهة المستلمة</label>
+            <input id="companyPaymentReceiver" type="text" placeholder="اسم المندوب أو الجهة">
+            <label>البيان</label>
+            <input id="companyPaymentNotes" type="text" placeholder="تفاصيل الدفعة">
+            <button type="button" id="saveCompanyPayment">حفظ الدفعة</button>
+        </div>
+
+    </div>
+
+    <h3 style="color:#d6b66f">كشف حساب الشركة المختارة</h3>
+
+    <div class="grid">
+        <div class="card">
+            <h3>إجمالي البضاعة</h3>
+            <h2 id="companyTotalDeliveries">0.00 د.ل</h2>
+        </div>
+        <div class="card">
+            <h3>إجمالي المدفوع</h3>
+            <h2 id="companyTotalPaid">0.00 د.ل</h2>
+        </div>
+        <div class="card">
+            <h3>المتبقي علينا</h3>
+            <h2 id="companyRemainingBalance">0.00 د.ل</h2>
+        </div>
+    </div>
+
+    <h3>سجل العمليات</h3>
+    <div id="companyTransactionsList" class="card">
+        اختر شركة لعرض كشف حسابها.
+    </div>
+
+    <h3>ملخص جميع الشركات</h3>
+    <div id="companyAccountsList"></div>
+
+    <!-- حقول توافق مؤقتة مع الحاسبة القديمة -->
+    <div hidden>
+        <input id="companyInvoices">
+        <input id="companyPayments">
+        <h2 id="companyRemaining"></h2>
+        <p id="companyNotice"></p>
+    </div>
 
 </section>
  <section id="paymentsSection" class="panel"
@@ -2688,7 +2722,367 @@ document.getElementById("expenseDate").value = localToday();
 document.getElementById("wasteDate").value = localToday();
 document.getElementById("customerDate").value = localToday();
 document.getElementById("customerPaymentDate").value = localToday();
+// ==========================================
+// AL-AQSA - حسابات الشركات والموردين
+// ==========================================
 
+function companyMoney(value) {
+    return Number(value || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }) + " د.ل";
+}
+
+function companyToday() {
+    const d = new Date();
+    return d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+}
+
+function companyEscape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+// تحميل الشركات
+async function loadCompanyAccounts(selectedId = null) {
+    const select = document.getElementById("companySelect");
+    const notice = document.getElementById("companySystemNotice");
+
+    if (!select) return;
+
+    const previousId = selectedId || select.value;
+
+    select.innerHTML = '<option value="">جارٍ تحميل الشركات...</option>';
+
+    const { data: companies, error } = await db
+        .from("company_accounts")
+        .select("id, name, phone")
+        .order("name");
+
+    if (error) {
+        select.innerHTML = '<option value="">تعذر تحميل الشركات</option>';
+        notice.textContent = error.message;
+        return;
+    }
+
+    select.innerHTML = '<option value="">اختر الشركة</option>';
+
+    (companies || []).forEach(company => {
+        const option = document.createElement("option");
+        option.value = company.id;
+        option.textContent = company.name;
+        select.appendChild(option);
+    });
+
+    if (companies?.length) {
+        const exists = companies.some(c => c.id === previousId);
+        select.value = exists ? previousId : companies[0].id;
+    }
+
+    notice.textContent = "";
+
+    await loadCompanyAccountSummary();
+
+    if (select.value) {
+        await loadCompanyTransactions(select.value);
+    } else {
+        document.getElementById("companyTotalDeliveries").textContent = companyMoney(0);
+        document.getElementById("companyTotalPaid").textContent = companyMoney(0);
+        document.getElementById("companyRemainingBalance").textContent = companyMoney(0);
+        document.getElementById("companyTransactionsList").textContent =
+            "لا توجد شركات مسجلة.";
+    }
+}
+
+// ملخص جميع الشركات
+async function loadCompanyAccountSummary() {
+    const list = document.getElementById("companyAccountsList");
+
+    const [companiesResult, transactionsResult] = await Promise.all([
+        db.from("company_accounts").select("id, name, phone").order("name"),
+        db.from("company_transactions")
+            .select("company_id, transaction_type, amount")
+    ]);
+
+    if (companiesResult.error || transactionsResult.error) {
+        list.textContent = "تعذر تحميل ملخص الشركات.";
+        return;
+    }
+
+    const companies = companiesResult.data || [];
+    const transactions = transactionsResult.data || [];
+
+    if (!companies.length) {
+        list.textContent = "لا توجد شركات مسجلة حالياً.";
+        return;
+    }
+
+    list.innerHTML = companies.map(company => {
+        const records = transactions.filter(t => t.company_id === company.id);
+
+        const deliveries = records
+            .filter(t => t.transaction_type === "delivery")
+            .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+        const paid = records
+            .filter(t => t.transaction_type === "payment")
+            .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+        const balance = deliveries - paid;
+
+        return `
+            <div class="card" style="margin:12px 0">
+                <h3>${companyEscape(company.name)}</h3>
+                <p>رقم الهاتف: ${companyEscape(company.phone || "غير مسجل")}</p>
+                <p>إجمالي البضاعة: ${companyMoney(deliveries)}</p>
+                <p>إجمالي المدفوع: ${companyMoney(paid)}</p>
+                <h3>المتبقي: ${companyMoney(balance)}</h3>
+                ${balance < 0 ? "<p>يوجد رصيد مقدم للشركة</p>" : ""}
+                <button type="button"
+                    onclick="selectCompanyAccount('${company.id}')">
+                    فتح كشف الحساب
+                </button>
+            </div>
+        `;
+    }).join("");
+}
+
+// اختيار شركة من الملخص
+async function selectCompanyAccount(id) {
+    const select = document.getElementById("companySelect");
+    select.value = id;
+    await loadCompanyTransactions(id);
+}
+
+// تحميل كشف حساب شركة
+async function loadCompanyTransactions(companyId) {
+    const list = document.getElementById("companyTransactionsList");
+
+    const { data, error } = await db
+        .from("company_transactions")
+        .select("*")
+        .eq("company_id", companyId)
+        .order("transaction_date", { ascending: false })
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        list.textContent = "خطأ في كشف الحساب: " + error.message;
+        return;
+    }
+
+    const records = data || [];
+
+    const deliveries = records
+        .filter(t => t.transaction_type === "delivery")
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+    const paid = records
+        .filter(t => t.transaction_type === "payment")
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+    const balance = deliveries - paid;
+
+    document.getElementById("companyTotalDeliveries").textContent =
+        companyMoney(deliveries);
+
+    document.getElementById("companyTotalPaid").textContent =
+        companyMoney(paid);
+
+    document.getElementById("companyRemainingBalance").textContent =
+        companyMoney(balance);
+
+    if (!records.length) {
+        list.textContent = "لا توجد حركات مسجلة لهذه الشركة.";
+        return;
+    }
+
+    list.innerHTML = `
+        <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse">
+            <thead>
+                <tr>
+                    <th>نوع الحركة</th>
+                    <th>التاريخ</th>
+                    <th>المبلغ</th>
+                    <th>المستلم</th>
+                    <th>البيان</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${records.map(t => `
+                    <tr>
+                        <td>${t.transaction_type === "delivery" ? "بضاعة مستلمة" : "دفعة مدفوعة"}</td>
+                        <td>${companyEscape(t.transaction_date)}</td>
+                        <td>${companyMoney(t.amount)}</td>
+                        <td>${companyEscape(t.received_by || "-")}</td>
+                        <td>${companyEscape(t.notes || "-")}</td>
+                    </tr>
+                `).join("")}
+            </tbody>
+        </table>
+        </div>
+    `;
+}
+
+// إضافة شركة جديدة
+document.getElementById("saveCompanyAccount")
+.addEventListener("click", async function() {
+
+    const name = document.getElementById("companyName").value.trim();
+    const phone = document.getElementById("companyPhone").value.trim();
+    const notice = document.getElementById("companySystemNotice");
+
+    if (!name) {
+        notice.textContent = "اكتب اسم الشركة أولاً.";
+        return;
+    }
+
+    this.disabled = true;
+
+    try {
+        const { data: existing, error: checkError } = await db
+            .from("company_accounts")
+            .select("id")
+            .eq("name", name);
+
+        if (checkError) throw checkError;
+
+        if (existing?.length) {
+            notice.textContent = "هذه الشركة مسجلة مسبقاً.";
+            return;
+        }
+
+        const { data, error } = await db
+            .from("company_accounts")
+            .insert([{ name, phone }])
+            .select("id")
+            .single();
+
+        if (error) throw error;
+
+        document.getElementById("companyName").value = "";
+        document.getElementById("companyPhone").value = "";
+
+        notice.textContent = "تم حفظ الشركة بنجاح.";
+
+        await loadCompanyAccounts(data.id);
+
+    } catch (error) {
+        notice.textContent = "تعذر حفظ الشركة: " + error.message;
+    } finally {
+        this.disabled = false;
+    }
+});
+
+// اختيار الشركة
+document.getElementById("companySelect")
+.addEventListener("change", async function() {
+    if (this.value) {
+        await loadCompanyTransactions(this.value);
+    }
+});
+
+// تسجيل حركة بضاعة أو دفعة
+async function saveCompanyTransaction(type) {
+
+    const companyId = document.getElementById("companySelect").value;
+    const isDelivery = type === "delivery";
+
+    const amountInput = document.getElementById(
+        isDelivery ? "deliveryAmount" : "companyPaymentAmount"
+    );
+
+    const dateInput = document.getElementById(
+        isDelivery ? "deliveryDate" : "companyPaymentDate"
+    );
+
+    const notesInput = document.getElementById(
+        isDelivery ? "deliveryNotes" : "companyPaymentNotes"
+    );
+
+    const receiverInput = document.getElementById("companyPaymentReceiver");
+    const notice = document.getElementById("companySystemNotice");
+    const button = document.getElementById(
+        isDelivery ? "saveCompanyDelivery" : "saveCompanyPayment"
+    );
+
+    const amount = Number(amountInput.value);
+
+    if (!companyId) {
+        notice.textContent = "اختر الشركة أولاً.";
+        return;
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        notice.textContent = "أدخل مبلغاً صحيحاً أكبر من صفر.";
+        return;
+    }
+
+    if (!isDelivery && !receiverInput.value.trim()) {
+        notice.textContent = "اكتب اسم الشخص أو الجهة المستلمة للمبلغ.";
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+        const { error } = await db
+            .from("company_transactions")
+            .insert([{
+                company_id: companyId,
+                transaction_type: type,
+                amount: amount,
+                transaction_date: dateInput.value || companyToday(),
+                received_by: isDelivery ? null : receiverInput.value.trim(),
+                notes: notesInput.value.trim()
+            }]);
+
+        if (error) throw error;
+
+        amountInput.value = "";
+        notesInput.value = "";
+
+        if (!isDelivery) receiverInput.value = "";
+
+        dateInput.value = companyToday();
+
+        notice.textContent = isDelivery
+            ? "تم تسجيل البضاعة المستلمة بنجاح."
+            : "تم تسجيل الدفعة بنجاح.";
+
+        await loadCompanyTransactions(companyId);
+        await loadCompanyAccountSummary();
+
+    } catch (error) {
+        notice.textContent = "تعذر حفظ الحركة: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+// أزرار الحفظ
+document.getElementById("saveCompanyDelivery")
+.addEventListener("click", function() {
+    saveCompanyTransaction("delivery");
+});
+
+document.getElementById("saveCompanyPayment")
+.addEventListener("click", function() {
+    saveCompanyTransaction("payment");
+});
+
+// تعيين تاريخ اليوم
+document.getElementById("deliveryDate").value = companyToday();
+document.getElementById("companyPaymentDate").value = companyToday();
+
+// نهاية حسابات الشركات والموردين
 checkSession();
 </script>
 
