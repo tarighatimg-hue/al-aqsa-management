@@ -3452,8 +3452,7 @@ async function loadDashboardStats() {
                 .lte("advance_date", endDate),
 
             db.from("customer_debts")
-                .select("total_amount, debt_date")
-                .lte("debt_date", endDate),
+                .select("total_amount"),
 
             db.from("customer_debt_payments")
                 .select("amount, payment_date")
@@ -4329,9 +4328,10 @@ async function generateMonthlyReport() {
               '<h3>ثانياً: ديون الزبائن</h3>' +
               '<p>ديون جديدة خلال الشهر: <strong>' + reportMoney(monthlyNewDebts) + '</strong></p>' +
               '<p>تحصيلات الزبائن خلال الشهر: <strong>' + reportMoney(monthlyCustomerCollected) + '</strong></p>' +
-              '<p>إجمالي الديون المسجلة حتى نهاية الشهر: <strong>' + reportMoney(totalCustomerDebts) + '</strong></p>' +
-              '<p>إجمالي المحصل حتى نهاية الشهر: <strong>' + reportMoney(totalCustomerPaid) + '</strong></p>' +
-              '<p>المتبقي على الزبائن حتى نهاية الشهر: <strong>' + reportMoney(customerRemaining) + '</strong></p>' +
+              '<p>إجمالي الديون المسجلة حالياً: <strong>' + reportMoney(totalCustomerDebts) + '</strong></p>' +
+              '<p>إجمالي التحصيلات المسجلة حتى وقت إعداد التقرير: <strong>' + reportMoney(totalCustomerPaid) + '</strong></p>' +
+              '<p>الرصيد الحالي المتبقي على الزبائن: <strong>' + reportMoney(customerRemaining) + '</strong></p>' +
+              '<p style="font-size:12px">تنبيه: رصيد الزبائن يعرض الوضع الحالي وقت إعداد التقرير، ولا يمكن إعادة بناء رصيد تاريخي دقيق لشهر سابق؛ لأن إضافات الدين للزبون المسجل تُجمع في رصيد واحد دون سجل مستقل لكل إضافة.</p>' +
               (customerCredit > 0 ? '<p>مبالغ زائدة عن الديون المسجلة: <strong>' + reportMoney(customerCredit) + '</strong></p>' : '') +
 
               '<h3>ثالثاً: مصروفات المحل</h3>' +
@@ -4353,7 +4353,7 @@ async function generateMonthlyReport() {
               '<p>المتبقي من كشوف المرتبات المعتمدة حتى نهاية الشهر: <strong>' + reportMoney(payrollDue) + '</strong></p>' +
 
               '<hr style="border-color:#b99a5b">' +
-              '<p style="font-size:12px">هذا التقرير يعرض الحركات والأرصدة المسجلة في النظام حتى نهاية الفترة المختارة. لا يتضمن المبيعات أو الأرباح أو تكلفة البضاعة؛ لأنها غير مسجلة ضمن وظائف النظام الحالية.</p>' +
+              '<p style="font-size:12px">يعرض التقرير حركات الشهر المختار، وأرصدة الموردين والمرتبات حتى نهاية الفترة، ورصيد ديون الزبائن الحالي وقت إعداد التقرير. لا يتضمن المبيعات أو الأرباح أو تكلفة البضاعة؛ لأنها غير مسجلة ضمن وظائف النظام الحالية.</p>' +
               '<p style="text-align:center;font-weight:bold">AL-AQSA MANAGEMENT SYSTEM</p>' +
               '<p style="text-align:center;font-size:12px">تم إنشاء هذا التقرير من بيانات النظام.</p>' +
             '</div>';
@@ -5373,6 +5373,14 @@ window.addEventListener("appinstalled", () => {
     if (installAppButton) installAppButton.hidden = true;
     deferredInstallPrompt = null;
 });
+
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+            .catch(error => console.warn("تعذر تسجيل خدمة التطبيق:", error));
+    });
+}
 
 checkSession();
 </script>
