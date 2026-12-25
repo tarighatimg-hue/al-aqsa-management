@@ -207,7 +207,7 @@ onclick="document.getElementById('employeesSection').hidden=false; loadEmployees
     <h3>المرتبات</h3>
     <p>إدارة الرواتب والاستحقاقات</p>
    <button type="button"
-onclick="openPayrollSection()">
+onclick="openSimplePayrollSection()">
     فتح إدارة المرتبات
 </button>
 </div>
@@ -394,6 +394,115 @@ hidden style="max-width:100%;margin:25px 0">
 <p id="payrollNotice">
     جاهز لإدارة المرتبات.
 </p>
+
+</section>
+ <!-- AL-AQSA NEW PAYROLL SYSTEM -->
+<section id="simplePayrollSection" class="panel"
+hidden style="max-width:100%;margin:25px 0">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <h2 style="color:#d6b66f">المرتبات والاستحقاقات</h2>
+        <button type="button"
+        onclick="document.getElementById('simplePayrollSection').hidden=true">
+            رجوع
+        </button>
+    </div>
+
+    <div class="card">
+        <h3>اختيار الموظف والفترة</h3>
+
+        <label>الموظف</label>
+        <select id="simplePayrollEmployee"
+        style="width:100%;padding:14px;background:#10151d;color:white;border:1px solid #526174;border-radius:8px">
+            <option value="">اختر الموظف</option>
+        </select>
+
+        <label>شهر المرتب</label>
+        <input id="simplePayrollMonth" type="month">
+
+        <button type="button" id="loadSimplePayroll">
+            تحميل الحساب
+        </button>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h3>الراتب الأساسي</h3>
+            <h2 id="simpleBaseSalary">0.00 د.ل</h2>
+        </div>
+
+        <div class="card">
+            <h3>مرتب سابق غير مصروف</h3>
+            <h2 id="simpleOpeningDue">0.00 د.ل</h2>
+        </div>
+
+        <div class="card">
+            <h3>سلف سابقة مرحّلة</h3>
+            <h2 id="simpleOpeningDebt">0.00 د.ل</h2>
+        </div>
+
+        <div class="card">
+            <h3>سلف الشهر الحالي</h3>
+            <h2 id="simpleMonthlyAdvances">0.00 د.ل</h2>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>تسجيل سلفة جديدة</h3>
+
+        <label>قيمة السلفة</label>
+        <input id="simpleAdvanceAmount" type="number"
+        min="0.01" step="0.01" placeholder="المبلغ">
+
+        <label>تاريخ السلفة</label>
+        <input id="simpleAdvanceDate" type="date">
+
+        <label>ملاحظات</label>
+        <input id="simpleAdvanceNotes" type="text"
+        placeholder="تفاصيل السلفة">
+
+        <button type="button" id="saveSimpleAdvance">
+            تسجيل السلفة
+        </button>
+    </div>
+
+    <div class="card">
+        <h3>صافي حساب الموظف</h3>
+        <h1 id="simplePayrollNet">0.00 د.ل</h1>
+        <p id="simplePayrollStatus">اختر الموظف والشهر لتحميل الحساب.</p>
+
+        <button type="button" id="saveSimplePayroll">
+            اعتماد وحفظ المرتب
+        </button>
+    </div>
+
+    <div class="card" id="simpleSalaryPaymentPanel" hidden>
+        <h3>صرف المرتب</h3>
+
+        <label>المبلغ المصروف</label>
+        <input id="simpleSalaryPaymentAmount" type="number"
+        min="0.01" step="0.01" placeholder="المبلغ">
+
+        <label>تاريخ التسليم</label>
+        <input id="simpleSalaryPaymentDate" type="date">
+
+        <label>اسم المستلم</label>
+        <input id="simpleSalaryReceiver" type="text"
+        placeholder="اسم الموظف المستلم">
+
+        <button type="button" id="saveSimpleSalaryPayment">
+            تسجيل التسليم
+        </button>
+
+        <p id="simplePaymentStatus"></p>
+    </div>
+
+    <h3>سجل المرتبات والسلف</h3>
+    <div id="simplePayrollHistory" class="card">
+        اختر الموظف لعرض سجله.
+    </div>
+
+    <p id="simplePayrollNotice"></p>
 
 </section>
  <section id="companiesSection" class="panel"
@@ -3700,6 +3809,699 @@ document.getElementById("printMonthlyReport")
 
 // ==========================================
 // نهاية التقرير المالي الشهري
+// ==========================================
+ // ==========================================
+// AL-AQSA - نظام المرتبات المبسط
+// ==========================================
+
+let simplePayrollState = null;
+let simplePayrollCurrentPeriod = null;
+
+
+// تنسيق المبالغ
+function simplePayrollMoney(value) {
+    return money(value) + " د.ل";
+}
+
+
+// فتح شاشة المرتبات
+async function openSimplePayrollSection() {
+
+    document.getElementById("payrollSection").hidden = true;
+
+    const section = document.getElementById("simplePayrollSection");
+    section.hidden = false;
+
+    const monthInput = document.getElementById("simplePayrollMonth");
+
+    if (!monthInput.value) {
+        monthInput.value = localToday().slice(0, 7);
+    }
+
+    document.getElementById("simpleAdvanceDate").value ||= localToday();
+
+    document.getElementById("simpleSalaryPaymentDate").value ||= localToday();
+
+    await loadSimplePayrollWorkers();
+}
+
+
+// تحميل الموظفين النشطين
+async function loadSimplePayrollWorkers() {
+
+    const select = document.getElementById("simplePayrollEmployee");
+    const notice = document.getElementById("simplePayrollNotice");
+
+    const previousValue = select.value;
+
+    select.innerHTML = '<option value="">جارٍ تحميل الموظفين...</option>';
+
+    const { data, error } = await db
+        .from("workers")
+        .select("id, full_name, basic_salary")
+        .eq("is_active", true)
+        .order("full_name");
+
+    if (error) {
+        select.innerHTML = '<option value="">تعذر تحميل الموظفين</option>';
+        notice.textContent = "خطأ: " + error.message;
+        return;
+    }
+
+    select.innerHTML = '<option value="">اختر الموظف</option>';
+
+    (data || []).forEach(worker => {
+
+        const option = document.createElement("option");
+
+        option.value = worker.id;
+        option.textContent = worker.full_name;
+
+        select.appendChild(option);
+    });
+
+    if (previousValue && data.some(w => w.id === previousValue)) {
+        select.value = previousValue;
+    }
+
+    notice.textContent = data.length
+        ? "تم تحميل الموظفين بنجاح."
+        : "لا يوجد موظفون نشطون.";
+
+}
+
+
+// حساب الرصيد المرحّل من آخر شهر محفوظ
+async function getSimplePayrollOpeningBalance(workerId, year, month) {
+
+    const { data: periods, error } = await db
+        .from("aqsa_payroll_periods")
+        .select("id, period_year, period_month, net_amount")
+        .eq("worker_id", workerId);
+
+    if (error) throw error;
+
+    const previousPeriods = (periods || [])
+        .filter(p =>
+            p.period_year < year ||
+            (p.period_year === year && p.period_month < month)
+        )
+        .sort((a, b) =>
+            (b.period_year * 100 + b.period_month) -
+            (a.period_year * 100 + a.period_month)
+        );
+
+    if (!previousPeriods.length) {
+        return {
+            salaryDue: 0,
+            employeeDebt: 0
+        };
+    }
+
+    const previous = previousPeriods[0];
+
+    const { data: payments, error: paymentError } = await db
+        .from("aqsa_payroll_payments")
+        .select("amount")
+        .eq("payroll_id", previous.id);
+
+    if (paymentError) throw paymentError;
+
+    const paid = (payments || []).reduce(
+        (sum, p) => sum + Number(p.amount || 0),
+        0
+    );
+
+    const previousNet = Number(previous.net_amount || 0);
+
+    return {
+        salaryDue: Math.max(previousNet - paid, 0),
+        employeeDebt: Math.max(paid - previousNet, 0)
+    };
+}
+
+
+// تحميل حساب الموظف للشهر المختار
+async function loadSimplePayrollAccount() {
+
+    const workerId =
+        document.getElementById("simplePayrollEmployee").value;
+
+    const monthValue =
+        document.getElementById("simplePayrollMonth").value;
+
+    const notice =
+        document.getElementById("simplePayrollNotice");
+
+    if (!workerId || !/^\d{4}-\d{2}$/.test(monthValue)) {
+        notice.textContent = "اختر الموظف والشهر أولاً.";
+        return;
+    }
+
+    const [year, month] = monthValue.split("-").map(Number);
+
+    notice.textContent = "جارٍ حساب المرتب والسلف والترحيل...";
+
+    try {
+
+        const [
+            workerResult,
+            periodResult,
+            advancesResult
+        ] = await Promise.all([
+
+            db.from("workers")
+                .select("id, full_name, basic_salary")
+                .eq("id", workerId)
+                .single(),
+
+            db.from("aqsa_payroll_periods")
+                .select("*")
+                .eq("worker_id", workerId)
+                .eq("period_year", year)
+                .eq("period_month", month)
+                .maybeSingle(),
+
+            db.from("aqsa_worker_advances")
+                .select("amount")
+                .eq("worker_id", workerId)
+                .eq("period_year", year)
+                .eq("period_month", month)
+        ]);
+
+        if (workerResult.error) throw workerResult.error;
+        if (periodResult.error) throw periodResult.error;
+        if (advancesResult.error) throw advancesResult.error;
+
+        const worker = workerResult.data;
+        const currentPeriod = periodResult.data;
+
+        const opening = await getSimplePayrollOpeningBalance(
+            workerId,
+            year,
+            month
+        );
+
+        const monthlyAdvances = (advancesResult.data || []).reduce(
+            (sum, item) => sum + Number(item.amount || 0),
+            0
+        );
+
+        const baseSalary = currentPeriod
+            ? Number(currentPeriod.base_salary)
+            : Number(worker.basic_salary || 0);
+
+        const net =
+            baseSalary +
+            opening.salaryDue -
+            opening.employeeDebt -
+            monthlyAdvances;
+
+        let paid = 0;
+
+        if (currentPeriod) {
+
+            const { data: payments, error: paymentError } = await db
+                .from("aqsa_payroll_payments")
+                .select("amount")
+                .eq("payroll_id", currentPeriod.id);
+
+            if (paymentError) throw paymentError;
+
+            paid = (payments || []).reduce(
+                (sum, p) => sum + Number(p.amount || 0),
+                0
+            );
+        }
+
+        const remainingDue = Math.max(net - paid, 0);
+        const employeeDebt = Math.max(paid - net, 0);
+
+        simplePayrollCurrentPeriod = currentPeriod;
+
+        simplePayrollState = {
+            workerId,
+            year,
+            month,
+            baseSalary,
+            openingDue: opening.salaryDue,
+            openingDebt: opening.employeeDebt,
+            advances: monthlyAdvances,
+            net,
+            paid,
+            remainingDue,
+            employeeDebt
+        };
+
+        document.getElementById("simpleBaseSalary").textContent =
+            simplePayrollMoney(baseSalary);
+
+        document.getElementById("simpleOpeningDue").textContent =
+            simplePayrollMoney(opening.salaryDue);
+
+        document.getElementById("simpleOpeningDebt").textContent =
+            simplePayrollMoney(opening.employeeDebt);
+
+        document.getElementById("simpleMonthlyAdvances").textContent =
+            simplePayrollMoney(monthlyAdvances);
+
+        const netDisplay = document.getElementById("simplePayrollNet");
+
+        netDisplay.textContent = simplePayrollMoney(net);
+
+        netDisplay.style.color = net < 0
+            ? "#ff5555"
+            : "#d6b66f";
+
+        const status = document.getElementById("simplePayrollStatus");
+
+        if (net < 0) {
+
+            status.textContent =
+                "رصيد على الموظف: " +
+                simplePayrollMoney(Math.abs(net)) +
+                " — يُرحّل للشهر القادم.";
+
+            status.style.color = "#ff5555";
+
+        } else if (employeeDebt > 0) {
+
+            status.textContent =
+                "المصروف تجاوز المستحق. الرصيد على الموظف: " +
+                simplePayrollMoney(employeeDebt);
+
+            status.style.color = "#ff5555";
+
+        } else if (remainingDue > 0 && paid > 0) {
+
+            status.textContent =
+                "تم صرف " + simplePayrollMoney(paid) +
+                " والمتبقي " + simplePayrollMoney(remainingDue);
+
+            status.style.color = "#d6b66f";
+
+        } else if (remainingDue > 0) {
+
+            status.textContent =
+                "مستحق للموظف ولم يتم صرفه بعد.";
+
+            status.style.color = "#d6b66f";
+
+        } else {
+
+            status.textContent =
+                net === 0
+                    ? "لا يوجد مبلغ مستحق للصرف."
+                    : "تم صرف المرتب بالكامل.";
+
+            status.style.color = "#72d69a";
+        }
+
+        const paymentPanel =
+            document.getElementById("simpleSalaryPaymentPanel");
+
+        paymentPanel.hidden = !currentPeriod || remainingDue <= 0;
+
+        const paymentAmount =
+            document.getElementById("simpleSalaryPaymentAmount");
+
+        if (remainingDue > 0 && (!paymentAmount.value || paid > 0)) {
+            paymentAmount.value = remainingDue.toFixed(2);
+        }
+
+        notice.textContent = "تم تحميل الحساب بنجاح.";
+
+        await loadSimplePayrollHistory(workerId);
+
+    } catch (error) {
+
+        notice.textContent =
+            "تعذر تحميل حساب المرتب: " + error.message;
+    }
+}
+
+
+// اعتماد المرتب وحفظه
+async function saveSimplePayrollRecord(showMessage = true) {
+
+    if (!simplePayrollState) {
+        return false;
+    }
+
+    const s = simplePayrollState;
+
+    const amountDue = s.remainingDue;
+    const closingDebt = s.employeeDebt;
+
+    const payload = {
+        worker_id: s.workerId,
+        period_year: s.year,
+        period_month: s.month,
+        base_salary: s.baseSalary,
+        opening_salary_due: s.openingDue,
+        opening_employee_debt: s.openingDebt,
+        advances_total: s.advances,
+        net_amount: s.net,
+        amount_due: amountDue,
+        closing_employee_debt: closingDebt
+    };
+
+    const { data, error } = await db
+        .from("aqsa_payroll_periods")
+        .upsert(payload, {
+            onConflict: "worker_id,period_year,period_month"
+        })
+        .select()
+        .single();
+
+    if (error) {
+        document.getElementById("simplePayrollNotice").textContent =
+            "تعذر حفظ المرتب: " + error.message;
+
+        return false;
+    }
+
+    simplePayrollCurrentPeriod = data;
+
+    await loadSimplePayrollAccount();
+
+    if (showMessage) {
+        document.getElementById("simplePayrollNotice").textContent =
+            "تم اعتماد وحفظ المرتب بنجاح.";
+    }
+
+    return true;
+}
+
+
+// زر تحميل الحساب
+document.getElementById("loadSimplePayroll")
+.addEventListener("click", loadSimplePayrollAccount);
+
+
+// تحميل الحساب عند تغيير الموظف
+document.getElementById("simplePayrollEmployee")
+.addEventListener("change", function() {
+
+    if (this.value) {
+        loadSimplePayrollAccount();
+    }
+});
+
+
+// إعادة الحساب عند تغيير الشهر
+document.getElementById("simplePayrollMonth")
+.addEventListener("change", function() {
+
+    if (document.getElementById("simplePayrollEmployee").value) {
+        loadSimplePayrollAccount();
+    }
+});
+
+
+// تسجيل سلفة جديدة
+document.getElementById("saveSimpleAdvance")
+.addEventListener("click", async function() {
+
+    const button = this;
+    const notice = document.getElementById("simplePayrollNotice");
+
+    if (!simplePayrollState) {
+        notice.textContent = "اختر الموظف والشهر وحمّل الحساب أولاً.";
+        return;
+    }
+
+    const s = simplePayrollState;
+
+    const amount = Number(
+        document.getElementById("simpleAdvanceAmount").value
+    );
+
+    const date =
+        document.getElementById("simpleAdvanceDate").value || localToday();
+
+    const notes =
+        document.getElementById("simpleAdvanceNotes").value.trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        notice.textContent = "أدخل مبلغ سلفة صحيحاً.";
+        return;
+    }
+
+    if (date.slice(0, 7) !==
+        String(s.year) + "-" + String(s.month).padStart(2, "0")) {
+
+        notice.textContent =
+            "تاريخ السلفة يجب أن يكون داخل شهر المرتب المختار.";
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+
+        const { error } = await db
+            .from("aqsa_worker_advances")
+            .insert({
+                worker_id: s.workerId,
+                period_year: s.year,
+                period_month: s.month,
+                amount,
+                advance_date: date,
+                notes: notes || null
+            });
+
+        if (error) throw error;
+
+        document.getElementById("simpleAdvanceAmount").value = "";
+        document.getElementById("simpleAdvanceNotes").value = "";
+
+        await loadSimplePayrollAccount();
+
+        // تحديث المرتب المحفوظ تلقائياً إن كان موجوداً
+        if (simplePayrollCurrentPeriod) {
+            await saveSimplePayrollRecord(false);
+        }
+
+        notice.textContent = "تم تسجيل السلفة وتحديث الحساب تلقائياً.";
+
+    } catch (error) {
+
+        notice.textContent =
+            "تعذر تسجيل السلفة: " + error.message;
+
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
+// زر اعتماد وحفظ المرتب
+document.getElementById("saveSimplePayroll")
+.addEventListener("click", async function() {
+
+    const button = this;
+
+    button.disabled = true;
+
+    try {
+        await loadSimplePayrollAccount();
+
+        if (simplePayrollState) {
+            await saveSimplePayrollRecord();
+        }
+
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
+// صرف المرتب أو جزء منه
+document.getElementById("saveSimpleSalaryPayment")
+.addEventListener("click", async function() {
+
+    const button = this;
+    const notice = document.getElementById("simplePaymentStatus");
+
+    const period = simplePayrollCurrentPeriod;
+    const state = simplePayrollState;
+
+    if (!period || !state) {
+        notice.textContent = "اعتمد المرتب أولاً.";
+        return;
+    }
+
+    const amount = Number(
+        document.getElementById("simpleSalaryPaymentAmount").value
+    );
+
+    const date =
+        document.getElementById("simpleSalaryPaymentDate").value || localToday();
+
+    const receiver =
+        document.getElementById("simpleSalaryReceiver").value.trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        notice.textContent = "أدخل مبلغاً صحيحاً للصرف.";
+        return;
+    }
+
+    if (amount > state.remainingDue + 0.000001) {
+        notice.textContent =
+            "المبلغ أكبر من المتبقي المستحق: " +
+            simplePayrollMoney(state.remainingDue);
+
+        return;
+    }
+
+    if (!receiver) {
+        notice.textContent = "اكتب اسم الموظف المستلم.";
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+
+        const { error } = await db
+            .from("aqsa_payroll_payments")
+            .insert({
+                payroll_id: period.id,
+                amount,
+                payment_date: date,
+                received_by: receiver
+            });
+
+        if (error) throw error;
+
+        document.getElementById("simpleSalaryPaymentAmount").value = "";
+        document.getElementById("simpleSalaryReceiver").value = "";
+
+        await loadSimplePayrollAccount();
+
+        if (simplePayrollCurrentPeriod && simplePayrollState) {
+
+            const { error: updateError } = await db
+                .from("aqsa_payroll_periods")
+                .update({
+                    amount_due: simplePayrollState.remainingDue,
+                    closing_employee_debt: simplePayrollState.employeeDebt
+                })
+                .eq("id", simplePayrollCurrentPeriod.id);
+
+            if (updateError) throw updateError;
+        }
+
+        notice.textContent = "تم تسجيل صرف المرتب بنجاح.";
+
+        await loadSimplePayrollHistory(state.workerId);
+
+    } catch (error) {
+
+        notice.textContent = "تعذر تسجيل الصرف: " + error.message;
+
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
+// سجل المرتبات السابقة للموظف
+async function loadSimplePayrollHistory(workerId) {
+
+    const list = document.getElementById("simplePayrollHistory");
+
+    const { data: periods, error } = await db
+        .from("aqsa_payroll_periods")
+        .select("*")
+        .eq("worker_id", workerId)
+        .order("period_year", { ascending: false })
+        .order("period_month", { ascending: false });
+
+    if (error) {
+        list.textContent = "تعذر تحميل السجل: " + error.message;
+        return;
+    }
+
+    if (!periods || !periods.length) {
+        list.textContent = "لا توجد مرتبات محفوظة لهذا الموظف حتى الآن.";
+        return;
+    }
+
+    const ids = periods.map(p => p.id);
+
+    const { data: payments, error: paymentError } = await db
+        .from("aqsa_payroll_payments")
+        .select("payroll_id, amount")
+        .in("payroll_id", ids);
+
+    if (paymentError) {
+        list.textContent = "تعذر تحميل عمليات الصرف: " + paymentError.message;
+        return;
+    }
+
+    const paidByPeriod = {};
+
+    (payments || []).forEach(p => {
+        paidByPeriod[p.payroll_id] =
+            (paidByPeriod[p.payroll_id] || 0) + Number(p.amount || 0);
+    });
+
+    list.innerHTML = `
+        <div style="overflow-x:auto">
+        <table style="width:100%;text-align:right;border-collapse:collapse">
+            <thead>
+                <tr>
+                    <th>الشهر</th>
+                    <th>الراتب</th>
+                    <th>السلف</th>
+                    <th>الصافي</th>
+                    <th>المصروف</th>
+                    <th>المتبقي</th>
+                    <th>دين الموظف</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${periods.map(p => {
+
+                    const paid = paidByPeriod[p.id] || 0;
+                    const net = Number(p.net_amount || 0);
+
+                    const due = Math.max(net - paid, 0);
+                    const debt = Math.max(paid - net, 0);
+
+                    const periodLabel =
+                        p.period_year + "-" +
+                        String(p.period_month).padStart(2, "0");
+
+                    return `
+                        <tr>
+                            <td>${periodLabel}</td>
+                            <td>${simplePayrollMoney(p.base_salary)}</td>
+                            <td>${simplePayrollMoney(p.advances_total)}</td>
+                            <td>${simplePayrollMoney(net)}</td>
+                            <td>${simplePayrollMoney(paid)}</td>
+                            <td>${simplePayrollMoney(due)}</td>
+                            <td style="color:${debt > 0 ? '#ff5555' : 'inherit'}">
+                                ${simplePayrollMoney(debt)}
+                            </td>
+                        </tr>
+                    `;
+                }).join("")}
+            </tbody>
+        </table>
+        </div>
+    `;
+}
+
+
+// تواريخ افتراضية
+document.getElementById("simpleAdvanceDate").value = localToday();
+document.getElementById("simpleSalaryPaymentDate").value = localToday();
+
+// ==========================================
+// نهاية نظام المرتبات الجديد
 // ==========================================
 checkSession();
 </script>
