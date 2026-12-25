@@ -1407,6 +1407,7 @@ function openCustomerDebts() {
     loadCustomerDebts();
 }
 
+
 // ---------- المصروفات ----------
 
 async function loadExpenses() {
@@ -1423,8 +1424,8 @@ async function loadExpenses() {
         return;
     }
 
-    if (!data.length) {
-        list.textContent = "لا توجد مصروفات مسجلة حتى الآن.";
+    if (!data || !data.length) {
+        list.innerHTML = "<p>لا توجد مصروفات مسجلة حتى الآن.</p>";
         return;
     }
 
@@ -1435,8 +1436,11 @@ async function loadExpenses() {
         <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;text-align:right">
         <tr>
-            <th>التاريخ</th><th>النوع</th>
-            <th>المبلغ</th><th>البيان</th>
+            <th>التاريخ</th>
+            <th>النوع</th>
+            <th>المبلغ</th>
+            <th>البيان</th>
+            <th>الإجراءات</th>
         </tr>
         ${data.map(item => {
             total += Number(item.amount) || 0;
@@ -1446,6 +1450,18 @@ async function loadExpenses() {
                     <td>${safeText(item.category)}</td>
                     <td>${money(item.amount)}</td>
                     <td>${safeText(item.description || "-")}</td>
+                    <td style="white-space:nowrap">
+                        <button type="button"
+                            data-expense-action="edit"
+                            data-expense-id="${safeText(item.id)}">
+                            تعديل
+                        </button>
+                        <button type="button"
+                            data-expense-action="delete"
+                            data-expense-id="${safeText(item.id)}">
+                            حذف
+                        </button>
+                    </td>
                 </tr>`;
         }).join("")}
         </table></div>
@@ -1453,15 +1469,116 @@ async function loadExpenses() {
     `;
 }
 
+
+// أزرار تعديل وحذف المصروفات
+document.getElementById("expensesList")
+.addEventListener("click", async function(e) {
+
+    const button = e.target.closest("button[data-expense-action]");
+    if (!button) return;
+
+    const id = button.dataset.expenseId;
+    const action = button.dataset.expenseAction;
+    const notice = document.getElementById("expenseNotice");
+
+    if (action === "delete") {
+
+        if (!confirm("هل أنت متأكد من حذف هذا المصروف؟")) return;
+
+        button.disabled = true;
+
+        const { error } = await db
+            .from("expenses")
+            .delete()
+            .eq("id", id);
+
+        if (error) {
+            notice.textContent = "تعذر الحذف: " + error.message;
+            button.disabled = false;
+            return;
+        }
+
+    notice.textContent = "تم حذف المصروف بنجاح.";
+
+await loadExpenses();
+await loadDashboardStats();
+    }
+
+    if (action === "edit") {
+
+        const { data, error } = await db
+            .from("expenses")
+            .select("*")
+            .eq("id", id)
+            .single();
+
+        if (error || !data) {
+            notice.textContent = "تعذر تحميل بيانات المصروف.";
+            return;
+        }
+
+        const category = prompt("نوع المصروف:", data.category);
+        if (category === null) return;
+
+        const amountText = prompt("المبلغ:", data.amount);
+        if (amountText === null) return;
+
+        const amount = Number(amountText);
+
+        if (!category.trim() || !Number.isFinite(amount) || amount <= 0) {
+            alert("أدخل نوع المصروف ومبلغاً صحيحاً أكبر من صفر.");
+            return;
+        }
+
+        const date = prompt("التاريخ (YYYY-MM-DD):", data.expense_date);
+        if (date === null) return;
+
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            alert("صيغة التاريخ غير صحيحة.");
+            return;
+        }
+
+        const description = prompt("البيان:", data.description || "");
+        if (description === null) return;
+
+        button.disabled = true;
+
+        const { error: updateError } = await db
+            .from("expenses")
+            .update({
+                category: category.trim(),
+                amount: amount,
+                expense_date: date,
+                description: description.trim() || null
+            })
+            .eq("id", id);
+
+        button.disabled = false;
+
+        if (updateError) {
+            notice.textContent = "تعذر التعديل: " + updateError.message;
+            return;
+        }
+
+        notice.textContent = "تم تعديل المصروف بنجاح.";
+        await loadExpenses();
+     await loadDashboardStats();
+    }
+});
+
+
+// تسجيل مصروف جديد
 document.getElementById("saveExpense")
 .addEventListener("click", async function () {
+
     const button = this;
     const notice = document.getElementById("expenseNotice");
 
     const category = document.getElementById("expenseCategory").value;
     const amount = Number(document.getElementById("expenseAmount").value);
     const date = document.getElementById("expenseDate").value;
-    const description = document.getElementById("expenseDescription").value.trim();
+    const description =
+        document.getElementById("expenseDescription").value.trim();
 
     if (!Number.isFinite(amount) || amount <= 0) {
         notice.textContent = "أدخل مبلغاً صحيحاً أكبر من صفر.";
@@ -1471,25 +1588,34 @@ document.getElementById("saveExpense")
     button.disabled = true;
     notice.textContent = "جارٍ حفظ المصروف...";
 
-    const { error } = await db.from("expenses").insert({
-        category,
-        amount,
-        expense_date: date || localToday(),
-        description: description || null
-    });
+    try {
+        const { error } = await db.from("expenses").insert({
+            category,
+            amount,
+            expense_date: date || localToday(),
+            description: description || null
+        });
 
-    button.disabled = false;
+        if (error) {
+            notice.textContent = "تعذر الحفظ: " + error.message;
+            return;
+        }
 
-    if (error) {
-        notice.textContent = "تعذر الحفظ: " + error.message;
-        return;
+        notice.textContent = "تم حفظ المصروف بنجاح.";
+
+        document.getElementById("expenseAmount").value = "";
+        document.getElementById("expenseDescription").value = "";
+
+        await loadExpenses();
+        await loadDashboardStats();
+
+    } catch (err) {
+        notice.textContent = "حدث خطأ: " + err.message;
+    } finally {
+        button.disabled = false;
     }
-
-    notice.textContent = "تم حفظ المصروف بنجاح.";
-    document.getElementById("expenseAmount").value = "";
-    document.getElementById("expenseDescription").value = "";
-    await loadExpenses();
 });
+
 
 // ---------- التوالف ----------
 
