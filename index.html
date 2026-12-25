@@ -871,26 +871,32 @@ async function openPayrollSection() {
 }
 
 // تحميل الموظفين من قاعدة البيانات
+
 async function loadPayrollWorkers() {
     const select = document.getElementById("payrollEmployee");
     const notice = document.getElementById("payrollNotice");
+
+    if (!select) return;
 
     select.innerHTML = '<option value="">جارٍ تحميل الموظفين...</option>';
 
     const { data, error } = await db
         .from("workers")
-       .select("id, full_name, basic_salary, phone, job_title, hire_date")
-     .eq("is_active", true)
-.order("full_name");
+        .select("id, full_name, basic_salary")
+        .eq("is_active", true)
+        .order("full_name");
+
     if (error) {
         select.innerHTML = '<option value="">تعذر تحميل الموظفين</option>';
-        notice.textContent = "خطأ في تحميل الموظفين: " + error.message;
+        if (notice) {
+            notice.textContent = "خطأ في تحميل الموظفين: " + error.message;
+        }
         return;
     }
 
     select.innerHTML = '<option value="">اختر الموظف</option>';
 
-    data.forEach(worker => {
+    (data || []).forEach(worker => {
         const option = document.createElement("option");
         option.value = worker.id;
         option.textContent = worker.full_name;
@@ -898,10 +904,13 @@ async function loadPayrollWorkers() {
         select.appendChild(option);
     });
 
-    notice.textContent = data.length
-        ? "تم تحميل الموظفين بنجاح."
-        : "لا يوجد موظفون مسجلون.";
+    if (notice) {
+        notice.textContent = data.length
+            ? "تم تحميل الموظفين بنجاح."
+            : "لا يوجد موظفون نشطون.";
+    }
 }
+
 // تحديث بيانات المرتب عند اختيار الموظف
 document.getElementById("payrollEmployee")
 .addEventListener("change", async function () {
