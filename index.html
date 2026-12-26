@@ -4416,7 +4416,7 @@ async function printCompanyPaymentVoucher(paymentId) {
         "<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>" +
         "<title>إيصال دفع المورد</title><style>" +
         "*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Arial,Tahoma,sans-serif}" +
-        ".ticket{width:72mm;max-width:72mm;margin:0 auto;padding:2mm 2.5mm 4mm}" +
+        ".ticket{width:70mm;max-width:70mm;margin:0 auto;padding:2mm 3mm 4mm;direction:rtl;overflow-wrap:anywhere}" +
         ".center{text-align:center}.brand{font-size:19px;font-weight:800;margin:0}.sub{font-size:11px;margin:3px 0}" +
         ".line{border:0;border-top:1px dashed #222;margin:8px 0}" +
         ".row{display:flex;justify-content:space-between;gap:7px;margin:6px 0;font-size:12px;line-height:1.5}" +
@@ -4426,7 +4426,7 @@ async function printCompanyPaymentVoucher(paymentId) {
         ".totals{border-top:1px dashed #222;border-bottom:1px dashed #222;padding:7px 0;margin:9px 0}" +
         ".totals .row:last-child strong{font-size:15px}.note{font-size:11px;line-height:1.6;overflow-wrap:anywhere}" +
         ".sign{text-align:center;font-size:10px;margin-top:16px}.foot{text-align:center;font-size:9px;margin-top:10px}" +
-        "@media print{html,body{width:80mm!important;margin:0!important;padding:0!important}.ticket{width:72mm;max-width:72mm;margin:0 auto;padding:2mm 2.5mm 3mm}@page{size:80mm auto;margin:0}}" +
+        "@media print{@page{size:80mm auto;margin:0}html,body{width:80mm!important;min-width:80mm!important;margin:0!important;padding:0!important}.ticket{width:70mm!important;max-width:70mm!important;margin:0 auto!important;padding:2mm 3mm 3mm!important;transform:none}}" +
         "</style></head><body><main class='ticket'>" +
         "<div class='center'><p class='brand'>AL-AQSA</p><p class='sub'>الأقصى للمواد الغذائية</p><p class='sub'>إيصال دفع لمورد</p></div>" +
         "<hr class='line'>" +
@@ -4835,11 +4835,13 @@ document.getElementById("printMonthlyReport")
                     text-align: right;
                     font-family: Arial, sans-serif;
                     width: 72mm;
-                    margin: auto;
-                    padding: 2mm;
+                    max-width: 72mm;
+                    margin: 0 auto;
+                    padding: 2mm 1mm;
                     color: #000;
                     background: #fff;
                     font-size: 11px;
+                    line-height: 1.55;
                 }
 
                 h2 {
@@ -4861,25 +4863,33 @@ document.getElementById("printMonthlyReport")
                 table {
                     width: 100%;
                     border-collapse: collapse;
-                    font-size: 10px;
+                    font-size: 9.5px;
+                    line-height: 1.5;
                 }
 
                 th, td {
                     border-bottom: 1px dashed #777;
-                    padding: 5px 2px;
+                    padding: 4px 2px;
                     text-align: right;
                     overflow-wrap: anywhere;
+                    word-break: normal;
                 }
+                th { font-weight: 700; }
+                h2 { line-height: 1.4; }
+                h3 { line-height: 1.5; }
 
                 @page {
                     size: 80mm auto;
-                    margin: 3mm;
+                    margin: 0;
                 }
 
                 @media print {
-                    body {
-                        width: 72mm;
+                    html, body {
+                        width: 80mm;
+                        margin: 0;
+                        padding: 0;
                     }
+                    body { padding: 0 1mm; }
                 }
             </style>
         </head>
