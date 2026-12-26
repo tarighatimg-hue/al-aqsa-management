@@ -4556,7 +4556,7 @@ async function generateMonthlyReport() {
                 .lte("advance_date", endDate),
             db.from("workers").select("id, is_active, hire_date"),
             db.from("aqsa_payroll_periods")
-                .select("id, net_amount, period_year, period_month"),
+                .select("id, worker_id, net_amount, period_year, period_month"),
             db.from("aqsa_payroll_payments")
                 .select("payroll_id, amount, payment_date, received_by")
                 .lte("payment_date", endDate)
