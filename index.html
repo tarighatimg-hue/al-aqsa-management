@@ -5369,7 +5369,7 @@ async function loadSimplePayrollAdvances(workerId, cycleStart, dueDate) {
 
     const { data, error } = await db
         .from("aqsa_worker_advances")
-        .select("id, amount, advance_date")
+        .select("id, amount, advance_date, notes")
         .eq("worker_id", workerId)
         .gte("advance_date", cycleStart)
         .lt("advance_date", dueDate)
