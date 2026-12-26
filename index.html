@@ -5204,8 +5204,10 @@ async function loadSimplePayrollAccount() {
             (sum, item) => sum + Number(item.amount || 0), 0
         );
 
-        const baseSalary = currentPeriod
-            ? Number(currentPeriod.base_salary)
+        // استخدم الراتب الحالي من بيانات الموظف في أحدث دورة،
+        // واحتفظ براتب الدورات الأقدم كما كان وقت اعتمادها.
+        const baseSalary = currentPeriod && opening.hasLaterPeriods
+            ? Number(currentPeriod.base_salary || 0)
             : Number(worker.basic_salary || 0);
 
         const openingBalance =
