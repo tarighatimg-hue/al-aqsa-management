@@ -3728,7 +3728,7 @@ async function loadDashboardStats() {
                 .lte("wastage_date", endDate),
 
             db.from("aqsa_worker_advances")
-                .select("amount, advance_date")
+                .select("amount, advance_date, notes")
                 .lte("advance_date", endDate),
 
             db.from("customer_debts")
@@ -3768,7 +3768,9 @@ async function loadDashboardStats() {
         const workers = workersResult.data || [];
         const expenses = expensesResult.data || [];
         const wastage = wastageResult.data || [];
-        const advances = advancesResult.data || [];
+        const advances = (advancesResult.data || []).filter(item =>
+            !String(item.notes || "").includes("[AQSA_CANCELLED]")
+        );
         const debts = debtsResult.data || [];
         const customerPayments = customerPaymentsResult.data || [];
         const supplierTransactions = supplierTransactionsResult.data || [];
@@ -4551,7 +4553,7 @@ async function generateMonthlyReport() {
                 .select("amount, payment_date")
                 .lte("payment_date", endDate),
             db.from("aqsa_worker_advances")
-                .select("amount, advance_date")
+                .select("amount, advance_date, notes")
                 .gte("advance_date", startDate)
                 .lte("advance_date", endDate),
             db.from("workers").select("id, is_active, hire_date"),
@@ -4576,7 +4578,9 @@ async function generateMonthlyReport() {
         const wastage = wastageResult.data || [];
         const debts = debtsResult.data || [];
         const customerPayments = customerPaymentsResult.data || [];
-        const advances = advancesResult.data || [];
+        const advances = (advancesResult.data || []).filter(item =>
+            !String(item.notes || "").includes("[AQSA_CANCELLED]")
+        );
         const workers = workersResult.data || [];
         const allPayrollPeriods = payrollPeriodsResult.data || [];
         const payrollPayments = payrollPaymentsResult.data || [];
@@ -5218,7 +5222,10 @@ async function loadSimplePayrollAccount() {
             workerId, year, month
         );
 
-        const monthlyAdvances = (advancesResult.data || []).reduce(
+        const activeAdvances = (advancesResult.data || []).filter(item =>
+            !String(item.notes || "").includes("[AQSA_CANCELLED]")
+        );
+        const monthlyAdvances = activeAdvances.reduce(
             (sum, item) => sum + Number(item.amount || 0), 0
         );
 
@@ -5368,22 +5375,104 @@ async function loadSimplePayrollAdvances(workerId, cycleStart, dueDate) {
         return;
     }
 
+    const activeRows = data.filter(item =>
+        !String(item.notes || "").includes("[AQSA_CANCELLED]")
+    );
+    const cancelledRows = data.filter(item =>
+        String(item.notes || "").includes("[AQSA_CANCELLED]")
+    );
     list.innerHTML = `
         <h3>سجل السلف في هذه الدورة</h3>
         <div style="overflow-x:auto">
             <table style="width:100%;text-align:right;border-collapse:collapse">
-                <thead><tr><th>تاريخ السلفة</th><th>المبلغ</th></tr></thead>
+                <thead><tr><th>التاريخ</th><th>المبلغ</th><th>الإجراء</th></tr></thead>
                 <tbody>
-                    ${data.map(item => `
+                    ${activeRows.map(item => `
                         <tr>
                             <td>${safeText(item.advance_date || "-")}</td>
                             <td>${simplePayrollMoney(item.amount)}</td>
+                            <td style="white-space:nowrap">
+                                <button type="button" onclick="editSimpleAdvance('${safeText(item.id)}')" style="padding:6px 9px;margin:2px">تعديل</button>
+                                <button type="button" onclick="cancelSimpleAdvance('${safeText(item.id)}')" style="padding:6px 9px;margin:2px;background:#7b3030">إلغاء</button>
+                            </td>
+                        </tr>
+                    `).join("")}
+                    ${cancelledRows.map(item => `
+                        <tr style="opacity:.6">
+                            <td>${safeText(item.advance_date || "-")}</td>
+                            <td>${simplePayrollMoney(item.amount)}</td>
+                            <td style="color:#e5a0a0">ملغاة — محفوظة بالسجل</td>
                         </tr>
                     `).join("")}
                 </tbody>
             </table>
         </div>
     `;
+}
+
+
+// تعديل السلفة مع الاحتفاظ بنفس السجل.
+async function editSimpleAdvance(advanceId) {
+    const state = simplePayrollState;
+    const notice = document.getElementById("simplePayrollNotice");
+    if (!state) return;
+    if (state.hasLaterPeriods) {
+        notice.textContent = "لا يمكن تعديل سلفة دورة قديمة لها دورات لاحقة محفوظة.";
+        return;
+    }
+    const { data: item, error } = await db.from("aqsa_worker_advances")
+        .select("id, worker_id, amount, advance_date, notes")
+        .eq("id", advanceId).eq("worker_id", state.workerId).maybeSingle();
+    if (error || !item) { notice.textContent = "تعذر العثور على السلفة."; return; }
+    if (String(item.notes || "").includes("[AQSA_CANCELLED]")) {
+        notice.textContent = "هذه السلفة ملغاة بالفعل."; return;
+    }
+    const amountInput = prompt("أدخل قيمة السلفة الجديدة:", String(item.amount));
+    if (amountInput === null) return;
+    const amount = Number(amountInput);
+    if (!Number.isFinite(amount) || amount <= 0) {
+        notice.textContent = "قيمة السلفة غير صحيحة."; return;
+    }
+    const dateInput = prompt("أدخل تاريخ السلفة الجديد (YYYY-MM-DD):", item.advance_date || "");
+    if (dateInput === null) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateInput) ||
+        dateInput < state.cycleStart || dateInput >= state.dueDate) {
+        notice.textContent = "التاريخ يجب أن يكون داخل دورة العامل الحالية."; return;
+    }
+    const { error: updateError } = await db.from("aqsa_worker_advances")
+        .update({ amount, advance_date: dateInput })
+        .eq("id", advanceId).eq("worker_id", state.workerId);
+    if (updateError) { notice.textContent = "تعذر تعديل السلفة: " + updateError.message; return; }
+    await loadSimplePayrollAccount();
+    if (simplePayrollState) await saveSimplePayrollRecord(false);
+    notice.textContent = "تم تعديل السلفة وإعادة حساب المرتب.";
+}
+
+// إلغاء منطقي: يبقى السجل محفوظاً ولا يدخل في حسابات المرتب.
+async function cancelSimpleAdvance(advanceId) {
+    const state = simplePayrollState;
+    const notice = document.getElementById("simplePayrollNotice");
+    if (!state) return;
+    if (state.hasLaterPeriods) {
+        notice.textContent = "لا يمكن إلغاء سلفة دورة قديمة لها دورات لاحقة محفوظة."; return;
+    }
+    if (!confirm("إلغاء هذه السلفة؟ سيبقى سجلها محفوظاً ولن تدخل في الحساب.")) return;
+    const { data: item, error } = await db.from("aqsa_worker_advances")
+        .select("id, worker_id, notes")
+        .eq("id", advanceId).eq("worker_id", state.workerId).maybeSingle();
+    if (error || !item) { notice.textContent = "تعذر العثور على السلفة."; return; }
+    if (String(item.notes || "").includes("[AQSA_CANCELLED]")) {
+        notice.textContent = "هذه السلفة ملغاة بالفعل."; return;
+    }
+    const oldNotes = String(item.notes || "").trim();
+    const newNotes = (oldNotes ? oldNotes + " " : "") + "[AQSA_CANCELLED]";
+    const { error: updateError } = await db.from("aqsa_worker_advances")
+        .update({ notes: newNotes })
+        .eq("id", advanceId).eq("worker_id", state.workerId);
+    if (updateError) { notice.textContent = "تعذر إلغاء السلفة: " + updateError.message; return; }
+    await loadSimplePayrollAccount();
+    if (simplePayrollState) await saveSimplePayrollRecord(false);
+    notice.textContent = "تم إلغاء السلفة مع الاحتفاظ بسجلها.";
 }
 
 
