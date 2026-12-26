@@ -4900,7 +4900,7 @@ function simplePayrollDateForPeriod(worker, year, month) {
 async function suggestSimplePayrollDueDate(worker) {
     const { data: periods, error } = await db
         .from("aqsa_payroll_periods")
-        .select("id, period_year, period_month, net_amount")
+        .select("period_year, period_month")
         .eq("worker_id", worker.id)
         .order("period_year", { ascending: false })
         .order("period_month", { ascending: false })
@@ -4910,23 +4910,13 @@ async function suggestSimplePayrollDueDate(worker) {
 
     if (periods && periods.length) {
         const latest = periods[0];
-        const dueDate = simplePayrollDateForPeriod(
+        const latestDueDate = simplePayrollDateForPeriod(
             worker, latest.period_year, latest.period_month
         );
-        const { data: payments, error: paymentError } = await db
-            .from("aqsa_payroll_payments")
-            .select("amount")
-            .eq("payroll_id", latest.id);
 
-        if (paymentError) throw paymentError;
-
-        const paid = (payments || []).reduce(
-            (sum, item) => sum + Number(item.amount || 0), 0
-        );
-        const unpaid = Math.max(Number(latest.net_amount || 0) - paid, 0);
-
-        // Continue an overdue, partly unpaid cycle before opening the next one.
-        if (unpaid > 0.000001) return dueDate;
+        // Keep a not-yet-due cycle selected. Once its due date has passed,
+        // open the next cycle and carry any unpaid signed balance forward.
+        if (latestDueDate >= localToday()) return latestDueDate;
 
         const nextMonth = new Date(
             Number(latest.period_year), Number(latest.period_month), 1
