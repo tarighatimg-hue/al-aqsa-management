@@ -3717,8 +3717,7 @@ async function loadDashboardStats() {
             payrollPaymentsResult
         ] = await Promise.all([
             db.from("workers")
-                .select("id")
-                .eq("is_active", true),
+                .select("id, is_active, hire_date"),
 
             db.from("expenses")
                 .select("amount, expense_date")
@@ -3744,9 +3743,7 @@ async function loadDashboardStats() {
                 .lte("transaction_date", endDate),
 
             db.from("aqsa_payroll_periods")
-                .select("id, net_amount, period_year, period_month")
-                .eq("period_year", year)
-                .eq("period_month", monthNumber),
+                .select("id, worker_id, net_amount, period_year, period_month"),
 
             db.from("aqsa_payroll_payments")
                 .select("payroll_id, amount, payment_date")
@@ -3846,14 +3843,54 @@ async function loadDashboardStats() {
 
         // المتبقي من كشوف شهر المرتب المختار، بعد جميع الدفعات المسجلة
         // حتى نهاية الشهر المختار.
-        const payrollDue = payrollPeriods.reduce((sum, period) => {
-            const net = Number(period.net_amount || 0);
-            const paid = paidByPayroll[String(period.id)] || 0;
-            return sum + Math.max(net - paid, 0);
-        }, 0);
+        // الرصيد المستحق للمرتبات حسب آخر دورة حل موعدها لكل عامل.
+        // نأخذ آخر دورة فقط حتى لا نكرر رصيداً مرحّلاً من دورة سابقة.
+        const payrollWorkerMap = new Map(
+            workers.map(worker => [String(worker.id), worker])
+        );
+        const latestDuePayrollByWorker = new Map();
+
+        payrollPeriods.forEach(period => {
+            const worker = payrollWorkerMap.get(String(period.worker_id));
+            if (!worker) return;
+
+            let dueDate;
+            if (worker.hire_date) {
+                dueDate = simplePayrollDateForPeriod(
+                    worker, Number(period.period_year), Number(period.period_month)
+                );
+            } else {
+                const y = Number(period.period_year);
+                const m = Number(period.period_month);
+                dueDate = y + "-" + String(m).padStart(2, "0") + "-" +
+                    String(new Date(y, m, 0).getDate()).padStart(2, "0");
+            }
+
+            if (dueDate > endDate) return;
+
+            const previous = latestDuePayrollByWorker.get(String(period.worker_id));
+            if (!previous || dueDate > previous.dueDate) {
+                latestDuePayrollByWorker.set(String(period.worker_id), {
+                    period,
+                    dueDate
+                });
+            }
+        });
+
+        const payrollDue = [...latestDuePayrollByWorker.values()].reduce(
+            (sum, item) => {
+                const net = Number(item.period.net_amount || 0);
+                const paid = paidByPayroll[String(item.period.id)] || 0;
+                return sum + Math.max(net - paid, 0);
+            },
+            0
+        );
 
         // تحديث المؤشرات.
-        setStat("statWorkers", workers.length);
+        setStat(
+            "statWorkers",
+            workers.filter(worker => worker.is_active === true).length
+        );
         setStat("statExpenses", money(sumAmount(monthlyExpenses, "amount")) + " د.ل");
         setStat("statWastage", money(sumAmount(monthlyWastage, "total_value")) + " د.ل");
         setStat("statAdvances", money(sumAmount(monthlyAdvances, "amount")) + " د.ل");
@@ -4517,7 +4554,7 @@ async function generateMonthlyReport() {
                 .select("amount, advance_date")
                 .gte("advance_date", startDate)
                 .lte("advance_date", endDate),
-            db.from("workers").select("id, is_active"),
+            db.from("workers").select("id, is_active, hire_date"),
             db.from("aqsa_payroll_periods")
                 .select("id, net_amount, period_year, period_month"),
             db.from("aqsa_payroll_payments")
@@ -4613,11 +4650,41 @@ async function generateMonthlyReport() {
         const customerCredit = Math.max(totalCustomerPaid - totalCustomerDebts, 0);
 
         // المرتبات: ما صُرف فعلياً خلال الشهر، وما بقي مستحقاً حتى نهاية الشهر.
-        const payrollPeriods = allPayrollPeriods.filter(period =>
-            Number(period.period_year) < year ||
-            (Number(period.period_year) === year && Number(period.period_month) <= month)
+        const payrollWorkerMap = new Map(
+            workers.map(worker => [String(worker.id), worker])
         );
-        const payrollIds = new Set(payrollPeriods.map(period => String(period.id)));
+        const duePayrollPeriodsByWorker = new Map();
+
+        allPayrollPeriods.forEach(period => {
+            const worker = payrollWorkerMap.get(String(period.worker_id));
+            if (!worker) return;
+
+            let dueDate;
+            if (worker.hire_date) {
+                dueDate = simplePayrollDateForPeriod(
+                    worker, Number(period.period_year), Number(period.period_month)
+                );
+            } else {
+                const py = Number(period.period_year);
+                const pm = Number(period.period_month);
+                dueDate = py + "-" + String(pm).padStart(2, "0") + "-" +
+                    String(new Date(py, pm, 0).getDate()).padStart(2, "0");
+            }
+
+            if (dueDate > endDate) return;
+
+            const previous = duePayrollPeriodsByWorker.get(String(period.worker_id));
+            if (!previous || dueDate > previous.dueDate) {
+                duePayrollPeriodsByWorker.set(String(period.worker_id), {
+                    period,
+                    dueDate
+                });
+            }
+        });
+
+        const payrollIds = new Set(
+            [...duePayrollPeriodsByWorker.values()].map(item => String(item.period.id))
+        );
         const paymentsByPayroll = {};
         payrollPayments.forEach(payment => {
             const key = String(payment.payroll_id);
@@ -4628,11 +4695,14 @@ async function generateMonthlyReport() {
         const monthlyPayrollPaid = sum(
             payrollPayments.filter(item => inSelectedMonth(item.payment_date)), "amount"
         );
-        const payrollDue = payrollPeriods.reduce((total, period) => {
-            const net = Number(period.net_amount || 0);
-            const paid = paymentsByPayroll[String(period.id)] || 0;
-            return total + Math.max(net - paid, 0);
-        }, 0);
+        const payrollDue = [...duePayrollPeriodsByWorker.values()].reduce(
+            (total, item) => {
+                const net = Number(item.period.net_amount || 0);
+                const paid = paymentsByPayroll[String(item.period.id)] || 0;
+                return total + Math.max(net - paid, 0);
+            },
+            0
+        );
 
         const activeWorkers = workers.filter(worker => worker.is_active === true).length;
         const archivedWorkers = workers.filter(worker => worker.is_active === false).length;
