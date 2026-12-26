@@ -4894,7 +4894,14 @@ function simplePayrollPreviousDay(dateValue) {
 }
 
 function simplePayrollDateForPeriod(worker, year, month) {
-    return simplePayrollHireAnniversary(worker.hire_date, year, month);
+    // period_year/month identify the month the work cycle starts;
+    // the due date is the hire-date anniversary in the following month.
+    const dueMonth = new Date(Number(year), Number(month), 1);
+    return simplePayrollHireAnniversary(
+        worker.hire_date,
+        dueMonth.getFullYear(),
+        dueMonth.getMonth() + 1
+    );
 }
 
 async function suggestSimplePayrollDueDate(worker) {
@@ -4918,13 +4925,15 @@ async function suggestSimplePayrollDueDate(worker) {
         // open the next cycle and carry any unpaid signed balance forward.
         if (latestDueDate >= localToday()) return latestDueDate;
 
-        const nextMonth = new Date(
-            Number(latest.period_year), Number(latest.period_month), 1
+        // The next cycle starts one month after the latest cycle start,
+        // so its due date falls two months after that start month.
+        const nextDueMonth = new Date(
+            Number(latest.period_year), Number(latest.period_month) + 1, 1
         );
         return simplePayrollHireAnniversary(
             worker.hire_date,
-            nextMonth.getFullYear(),
-            nextMonth.getMonth() + 1
+            nextDueMonth.getFullYear(),
+            nextDueMonth.getMonth() + 1
         );
     }
 
@@ -5092,10 +5101,10 @@ async function loadSimplePayrollAccount() {
         if (workerError) throw workerError;
         if (!worker.hire_date) throw new Error("تاريخ تعيين العامل غير مسجل.");
 
-        const year = Number(dueDate.slice(0, 4));
-        const month = Number(dueDate.slice(5, 7));
+        const dueYear = Number(dueDate.slice(0, 4));
+        const dueMonth = Number(dueDate.slice(5, 7));
         const expectedDueDate = simplePayrollHireAnniversary(
-            worker.hire_date, year, month
+            worker.hire_date, dueYear, dueMonth
         );
 
         if (dueDate !== expectedDueDate || dueDate <= worker.hire_date) {
@@ -5106,6 +5115,10 @@ async function loadSimplePayrollAccount() {
 
         const cycleStart = simplePayrollCycleStart(worker.hire_date, dueDate);
         const cycleEnd = simplePayrollPreviousDay(dueDate);
+        // Keep database period keys aligned with the cycle start month.
+        // This maintains compatibility with historical month-based payroll rows.
+        const year = Number(cycleStart.slice(0, 4));
+        const month = Number(cycleStart.slice(5, 7));
 
         document.getElementById("simplePayrollCycleLabel").textContent =
             "دورة العمل: من " + cycleStart + " إلى " + cycleEnd +
