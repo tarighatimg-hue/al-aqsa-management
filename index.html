@@ -2386,13 +2386,12 @@ async function loadEmployees() {
 
     employeesCache = data || [];
 
-    const activeWorkers = employeesCache.filter(w => w.is_active === true);
-    const archivedWorkers = employeesCache.filter(w => w.is_active === false);
+    const activeWorkers = employeesCache.filter(w => w.is_active !== false);
 
-    let html = `<h3 style="color:#d6b66f">الموظفون النشطون (${activeWorkers.length})</h3>`;
+    let html = `<h3 style="color:#d6b66f">الموظفون (${activeWorkers.length})</h3>`;
 
     if (activeWorkers.length === 0) {
-        html += "<p>لا يوجد موظفون نشطون حالياً.</p>";
+        html += "<p>لا يوجد موظفون حالياً.</p>";
     }
 
     html += activeWorkers.map(worker => `
@@ -2403,24 +2402,7 @@ async function loadEmployees() {
             <p>الراتب الأساسي: ${Number(worker.basic_salary || 0).toFixed(2)} د.ل</p>
             <p>تاريخ التعيين: ${worker.hire_date || "غير محدد"}</p>
             <button type="button" data-edit-worker="${worker.id}">تعديل</button>
-            <button type="button" data-delete-worker="${worker.id}">أرشفة</button>
-        </div>
-    `).join("");
-
-    html += `<h3 style="color:#d6b66f;margin-top:25px">الموظفون المؤرشفون (${archivedWorkers.length})</h3>`;
-
-    if (archivedWorkers.length === 0) {
-        html += "<p>لا يوجد موظفون مؤرشفون.</p>";
-    }
-
-    html += archivedWorkers.map(worker => `
-        <div style="border:1px solid #777;padding:14px;margin:10px 0;border-radius:8px">
-            <h3>${worker.full_name || ""}</h3>
-            <p>الوظيفة: ${worker.job_title || "غير محدد"}</p>
-            <p>الراتب الأساسي: ${Number(worker.basic_salary || 0).toFixed(2)} د.ل</p>
-            <button type="button" data-restore-worker="${worker.id}">
-                إعادة تنشيط
-            </button>
+            <button type="button" data-delete-worker="${worker.id}" style="background:#8b2525;color:white">حذف الموظف</button>
         </div>
     `).join("");
 
@@ -2449,81 +2431,64 @@ function editWorker(id) {
 }
 
 
-// أزرار التعديل وأرشفة الموظفين
+// أزرار تعديل وحذف الموظفين
 
 document.getElementById("workersList").addEventListener("click", async function(event) {
     const editButton = event.target.closest("[data-edit-worker]");
-    const archiveButton = event.target.closest("[data-delete-worker]");
-    const restoreButton = event.target.closest("[data-restore-worker]");
+    const deleteButton = event.target.closest("[data-delete-worker]");
 
     if (editButton) {
         editWorker(editButton.dataset.editWorker);
         return;
     }
 
-    if (archiveButton) {
-        const id = archiveButton.dataset.deleteWorker;
+    if (deleteButton) {
+        const id = deleteButton.dataset.deleteWorker;
 
-        if (!confirm("هل تريد أرشفة هذا الموظف؟ ستبقى سجلاته المالية محفوظة.")) {
+        if (!confirm("هل تريد حذف هذا الموظف؟ إذا كانت له مرتبات أو سلف مسجلة فلن يتم الحذف حفاظاً على السجلات المالية.")) {
             return;
         }
 
-        archiveButton.disabled = true;
+        deleteButton.disabled = true;
 
-        const { error } = await db
-            .from("workers")
-            .update({ is_active: false })
-            .eq("id", id);
+        try {
+            // لا نحذف الموظف إذا كانت له سجلات مالية مرتبطة.
+            const checks = await Promise.all([
+                db.from("aqsa_payroll_periods").select("id").eq("worker_id", id).limit(1),
+                db.from("aqsa_worker_advances").select("id").eq("worker_id", id).limit(1),
+                db.from("advances").select("id").eq("worker_id", id).limit(1)
+            ]);
 
-        if (error) {
-            alert("تعذرت الأرشفة: " + error.message);
-            archiveButton.disabled = false;
-            return;
-        }
+            const checkError = checks.find(item => item.error);
+            if (checkError) throw checkError.error;
 
-        alert("تمت أرشفة الموظف بنجاح.");
-        await loadEmployees();
+            const hasFinancialRecords = checks.some(item => item.data && item.data.length > 0);
+            if (hasFinancialRecords) {
+                alert("لم يتم حذف الموظف لأن لديه سجلات مرتبات أو سلف. أبقينا بياناته محفوظة حتى لا تضيع السجلات المالية.");
+                deleteButton.disabled = false;
+                return;
+            }
 
-        if (typeof loadPayrollWorkers === "function") {
-            await loadPayrollWorkers();
-        }
+            const { error } = await db
+                .from("workers")
+                .delete()
+                .eq("id", id);
 
-        if (typeof loadDashboardStats === "function") {
-            await loadDashboardStats();
-        }
+            if (error) throw error;
 
-        return;
-    }
+            alert("تم حذف الموظف.");
+            await loadEmployees();
 
-    if (restoreButton) {
-        const id = restoreButton.dataset.restoreWorker;
+            if (typeof loadPayrollWorkers === "function") {
+                await loadPayrollWorkers();
+            }
 
-        if (!confirm("هل تريد إعادة تنشيط هذا الموظف؟")) {
-            return;
-        }
-
-        restoreButton.disabled = true;
-
-        const { error } = await db
-            .from("workers")
-            .update({ is_active: true })
-            .eq("id", id);
-
-        if (error) {
-            alert("تعذرت إعادة التنشيط: " + error.message);
-            restoreButton.disabled = false;
-            return;
-        }
-
-        alert("تمت إعادة تنشيط الموظف بنجاح.");
-        await loadEmployees();
-
-        if (typeof loadPayrollWorkers === "function") {
-            await loadPayrollWorkers();
-        }
-
-        if (typeof loadDashboardStats === "function") {
-            await loadDashboardStats();
+            if (typeof loadDashboardStats === "function") {
+                await loadDashboardStats();
+            }
+        } catch (error) {
+            alert("تعذر حذف الموظف: " + error.message);
+            deleteButton.disabled = false;
         }
     }
 });
