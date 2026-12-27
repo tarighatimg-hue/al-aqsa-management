@@ -6328,6 +6328,7 @@ async function refreshShiftWorkspace(){
   document.getElementById("shiftEntryArea").hidden=!open;
   document.getElementById("printLastShiftButton").hidden=!aqsaShiftLastReceipt;
   document.getElementById("shiftReceiptPreview").hidden=true;
+  window.aqsaShiftMovementRows=data.movements||[];
   renderShiftMovements(data.movements||[]);
   setShiftNotice(open?"الوردية جاهزة لتسجيل الحركات.":"ابدأ الوردية للبدء في تسجيل الحركات.");
  }catch(e){setShiftNotice("تعذر تحميل الوردية: "+e.message);}
@@ -6399,7 +6400,44 @@ async function saveShiftMovement(){
 function renderShiftMovements(rows){
  const names={shop_expense:"مصروف محل",supplier_goods:"استلام بضاعة",supplier_payment:"دفعة مورد",customer_debt:"دين زبون",customer_collection:"تحصيل دين",note:"ملاحظة"};
  const list=document.getElementById("shiftMovementsList");
- list.innerHTML=rows.length?rows.map(m=>'<div class="shift-item"><div><strong>'+shiftEscape(names[m.movement_type]||m.movement_type)+'</strong><div class="shift-muted">'+shiftEscape(m.description||"—")+'</div></div><strong>'+ (m.movement_type==="note"?"—":shiftMoney(m.amount)) +'</strong></div>').join(""):'<p class="shift-muted">لا توجد حركات مسجلة بعد.</p>';
+ list.innerHTML=rows.length?rows.map(m=>'<div class="shift-item"><div><strong>'+shiftEscape(names[m.movement_type]||m.movement_type)+'</strong><div class="shift-muted">'+shiftEscape(m.description||"—")+'</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>'+(m.movement_type==="note"?"—":shiftMoney(m.amount))+'</strong><button type="button" onclick="editShiftMovement(\''+shiftEscape(m.id)+'\')">تعديل</button><button type="button" style="background:#8d3434;color:white" onclick="deleteShiftMovement(\''+shiftEscape(m.id)+'\')">حذف</button></div></div>').join(""):'<p class="shift-muted">لا توجد حركات مسجلة بعد.</p>';
+}
+async function editShiftMovement(id){
+ const row=(window.aqsaShiftMovementRows||[]).find(x=>String(x.id)===String(id));
+ if(!row){setShiftNotice("تعذر العثور على الحركة. حدّث الصفحة وحاول مجدداً.");return;}
+ const type=row.movement_type, details={...(row.details||{})};
+ const label={shop_expense:"مصروف المحل",supplier_goods:"استلام بضاعة",supplier_payment:"دفعة مورد",customer_debt:"دين زبون",customer_collection:"تحصيل دين",note:"ملاحظة"}[type]||type;
+ const date=prompt("تاريخ "+label+" (YYYY-MM-DD):",row.movement_date||row.transaction_date||row.debt_date||row.payment_date||"");
+ if(date===null)return;
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){setShiftNotice("صيغة التاريخ غير صحيحة.");return;}
+ let amount=Number(row.amount||0);
+ if(type!=="note"){
+  const a=prompt("المبلغ الجديد:",String(amount));
+  if(a===null)return; amount=Number(a);
+  if(!Number.isFinite(amount)||amount<=0){setShiftNotice("المبلغ غير صحيح.");return;}
+ }
+ let description=prompt("البيان أو الملاحظة:",row.description||"");
+ if(description===null)return;
+ if(type==="customer_debt"){
+  const n=prompt("اسم الزبون:",details.customer_name||"");if(n===null)return;
+  if(!n.trim()){setShiftNotice("اسم الزبون مطلوب.");return;} details.customer_name=n.trim();
+  const p=prompt("رقم هاتف الزبون:",details.phone||"");if(p===null)return;details.phone=p.trim();
+ }
+ if(type==="shop_expense"){
+  const v=prompt("تصنيف المصروف:",details.category||"");if(v===null)return;
+  if(!v.trim()){setShiftNotice("تصنيف المصروف مطلوب.");return;}details.category=v.trim();
+ }
+ try{
+  await callShiftAction("update",{movement_id:id,amount,movement_date:date,description,details});
+  await refreshShiftWorkspace();setShiftNotice("تم تعديل الحركة وتحديث الحسابات المرتبطة.");
+ }catch(e){setShiftNotice("تعذر تعديل الحركة: "+e.message);}
+}
+async function deleteShiftMovement(id){
+ if(!confirm("تأكيد حذف الحركة؟ سيُلغى قيدها المحاسبي ويظل سجل التغيير محفوظاً."))return;
+ try{
+  await callShiftAction("delete",{movement_id:id});
+  await refreshShiftWorkspace();setShiftNotice("تم حذف الحركة وإلغاء قيدها المحاسبي مع الاحتفاظ بسجل المراجعة.");
+ }catch(e){setShiftNotice("تعذر حذف الحركة: "+e.message);}
 }
 async function closeShift(){
  const received=document.getElementById("shiftReceivedBy").value.trim();
