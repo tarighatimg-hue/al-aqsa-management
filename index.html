@@ -877,7 +877,7 @@ button:disabled { cursor: wait; box-shadow: none; }
       <div id="newAccountWorkerWrap"><label for="newAccountWorker">اختيار الموظف المسجل</label><select id="newAccountWorker" required><option value="">جارٍ تحميل الموظفين...</option></select></div>
       <div id="newAccountNameWrap" hidden><label for="newAccountName">اسم المشرف</label><input id="newAccountName" placeholder="الاسم الكامل"></div>
       <div><label for="newAccountUsername">اسم المستخدم</label><input id="newAccountUsername" required minlength="3" pattern="[a-zA-Z0-9_]{3,30}" placeholder="مثال: saeed" autocomplete="off"></div>
-      <div><label for="newEmployeePassword">كلمة مرور الموظف</label><input id="newEmployeePassword" type="password" required minlength="10" maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="10 أرقام فقط" autocomplete="new-password"></div>
+      <div><label for="newEmployeePassword">كلمة مرور الموظف</label><input id="newEmployeePassword" type="password" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="6 أرقام فقط" autocomplete="new-password"></div>
       <div><label for="newAccountRole">نوع الحساب</label><select id="newAccountRole"><option value="shift_employee">موظف وردية</option><option value="system_supervisor">مشرف النظام</option></select></div>
       <div id="newAccountShiftWrap"><label for="newAccountShift">الوردية</label><select id="newAccountShift"><option value="morning">صباحية</option><option value="evening">مسائية</option></select></div>
     </div>
@@ -1986,9 +1986,9 @@ document.getElementById("accountCreationForm").addEventListener("submit", async 
   button.disabled = true;
   notice.textContent = "جارٍ إنشاء الحساب...";
   const employeePassword = document.getElementById("newEmployeePassword").value;
-  if (!/^[0-9]{10}$/.test(employeePassword)) {
+  if (!/^[0-9]{6}$/.test(employeePassword)) {
     button.disabled = false;
-    notice.textContent = "كلمة مرور الموظف يجب أن تتكون من 10 أرقام بالضبط.";
+    notice.textContent = "كلمة مرور الموظف يجب أن تتكون من 6 أرقام بالضبط.";
     return;
   }
   const selectedRole = document.getElementById("newAccountRole").value;
