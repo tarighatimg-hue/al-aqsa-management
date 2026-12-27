@@ -871,7 +871,7 @@ button:disabled { cursor: wait; box-shadow: none; }
 
 <section id="accountCreationPanel" class="panel" hidden style="max-width:100%;margin:20px 0">
   <h2 style="color:#d6b66f">إنشاء حساب موظف</h2>
-  <p>إنشاء حساب باسم مستخدم وكلمة مرور رقمية من 10 أرقام. لا تستخدم بريدك الشخصي هنا. لا تستخدم رمزاً قصيراً من 3 أرقام؛ تسجيل الدخول الحالي يتطلب 10 أرقام على الأقل.</p>
+  <p>إنشاء حساب باسم مستخدم وكلمة مرور رقمية من 6 أرقام. لا تستخدم بريدك الشخصي هنا.</p>
   <form id="accountCreationForm">
     <div class="grid">
       <div id="newAccountWorkerWrap"><label for="newAccountWorker">اختيار الموظف المسجل</label><select id="newAccountWorker" required><option value="">جارٍ تحميل الموظفين...</option></select></div>
@@ -1985,34 +1985,61 @@ document.getElementById("accountCreationForm").addEventListener("submit", async 
   const button = document.getElementById("createAccountButton");
   button.disabled = true;
   notice.textContent = "جارٍ إنشاء الحساب...";
-  const employeePassword = document.getElementById("newEmployeePassword").value;
-  if (!/^[0-9]{6}$/.test(employeePassword)) {
+
+  try {
+    const employeePassword = document.getElementById("newEmployeePassword").value;
+    if (!/^[0-9]{6}$/.test(employeePassword)) {
+      notice.textContent = "كلمة مرور الموظف يجب أن تتكون من 6 أرقام بالضبط.";
+      return;
+    }
+
+    const { data: sessionResult, error: sessionError } = await db.auth.getSession();
+    if (sessionError) throw sessionError;
+    const session = sessionResult && sessionResult.session;
+    if (!session || !session.access_token) {
+      throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً ثم حاول.");
+    }
+
+    const selectedRole = document.getElementById("newAccountRole").value;
+    const payload = {
+      full_name: selectedRole === "shift_employee"
+        ? ""
+        : document.getElementById("newAccountName").value.trim(),
+      username: document.getElementById("newAccountUsername").value.trim().toLowerCase(),
+      password: employeePassword,
+      role: selectedRole,
+      shift: selectedRole === "shift_employee"
+        ? document.getElementById("newAccountShift").value : null,
+      worker_id: selectedRole === "shift_employee"
+        ? document.getElementById("newAccountWorker").value : null
+    };
+
+    const { data, error } = await db.functions.invoke("create-employee", {
+      body: payload,
+      headers: {
+        Authorization: "Bearer " + session.access_token
+      }
+    });
+
+    if (error || !data?.success) {
+      let details = data?.error || error?.message || "خطأ غير معروف";
+      if (error?.context && typeof error.context.json === "function") {
+        try {
+          const responseBody = await error.context.clone().json();
+          details = responseBody.error || responseBody.message || details;
+        } catch (_) {}
+      }
+      throw new Error(details);
+    }
+
+    notice.textContent = "تم إنشاء حساب " + data.full_name + " باسم المستخدم " + data.username + ".";
+    this.reset();
+    document.getElementById("newAccountRole").dispatchEvent(new Event("change"));
+  } catch (error) {
+    notice.textContent = "تعذر إنشاء الحساب: " + (error?.message || "خطأ غير معروف");
+  } finally {
     button.disabled = false;
-    notice.textContent = "كلمة مرور الموظف يجب أن تتكون من 6 أرقام بالضبط.";
-    return;
   }
-  const selectedRole = document.getElementById("newAccountRole").value;
-  const payload = {
-    full_name: selectedRole === "shift_employee"
-      ? ""
-      : document.getElementById("newAccountName").value.trim(),
-    username: document.getElementById("newAccountUsername").value.trim().toLowerCase(),
-    password: employeePassword,
-    role: selectedRole,
-    shift: selectedRole === "shift_employee"
-      ? document.getElementById("newAccountShift").value : null,
-    worker_id: selectedRole === "shift_employee"
-      ? document.getElementById("newAccountWorker").value : null
-  };
-  const { data, error } = await db.functions.invoke("create-employee", { body: payload });
-  button.disabled = false;
-  if (error || !data?.success) {
-    notice.textContent = "تعذر إنشاء الحساب: " + (data?.error || error?.message || "خطأ غير معروف");
-    return;
-  }
-  notice.textContent = "تم إنشاء حساب " + data.full_name + " باسم المستخدم " + data.username + ".";
-  this.reset();
-  document.getElementById("newAccountRole").dispatchEvent(new Event("change"));
 });
 
 document.getElementById("logoutButton")
