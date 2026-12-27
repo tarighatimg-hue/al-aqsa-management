@@ -826,6 +826,21 @@ button:disabled { cursor: wait; box-shadow: none; }
     .password-form-actions button { width:100%; }
 }
 
+
+/* AL-AQSA shift workspace */
+#shiftWorkspace{max-width:100%;margin:18px 0;background:#1c2937;border:1px solid #b99a5b;border-radius:14px;padding:20px}
+.shift-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+#shiftWorkspace label{display:block;color:#e6d7b2;font-size:13px;margin:7px 0}
+#shiftWorkspace input,#shiftWorkspace select,#shiftWorkspace textarea{width:100%;padding:12px;background:#101923;color:#fff;border:1px solid #526171;border-radius:9px;font:inherit}
+#shiftWorkspace textarea{min-height:76px;resize:vertical}
+.shift-actions{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.shift-actions button,.shift-entry button{background:#d6b66f;color:#10151d;font-weight:700}
+.shift-entry,.shift-receipt{border:1px solid #405164;border-radius:11px;padding:14px;margin-top:14px}
+.shift-list{display:grid;gap:8px;margin-top:12px}
+.shift-item{padding:10px;border-radius:8px;background:#101923;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.shift-muted{color:#aab5c2;font-size:13px;line-height:1.8}
+#shiftNotice{color:#e5cc8d;white-space:pre-wrap}
+@media(max-width:560px){#shiftWorkspace{padding:13px}.shift-actions button{width:100%}}
 </style>
 </head>
 <body>
@@ -888,7 +903,58 @@ button:disabled { cursor: wait; box-shadow: none; }
 
 <section id="limitedRoleNotice" class="panel" hidden style="max-width:100%;margin:20px 0">
   <h2 style="color:#d6b66f">مساحة العمل</h2>
-  <p id="limitedRoleText">تم تسجيل الدخول بنجاح. صلاحيات هذه الفئة محدودة، وسيتم إظهار أدوات الوردية المخصصة لها عند تجهيزها.</p>
+  <p id="limitedRoleText">تم تسجيل الدخول بنجاح.</p>
+  <section id="shiftWorkspace" hidden>
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+      <div><h2 style="color:#d6b66f;margin:0">إدارة الوردية</h2><p id="shiftIdentity" class="shift-muted"></p></div>
+      <strong id="shiftState">لم تبدأ الوردية</strong>
+    </div>
+    <div class="shift-actions">
+      <button type="button" id="startShiftButton">بدء الوردية</button>
+      <button type="button" id="printLastShiftButton" hidden>إعادة طباعة آخر تقرير</button>
+    </div>
+    <p id="shiftNotice" role="status" aria-live="polite"></p>
+    <div id="shiftEntryArea" hidden>
+      <div class="shift-entry">
+        <h3 style="color:#d6b66f">تسجيل حركة جديدة</h3>
+        <div class="shift-grid">
+          <div><label for="shiftMovementType">نوع الحركة</label>
+            <select id="shiftMovementType">
+              <option value="shop_expense">مصروفات المحل</option>
+              <option value="supplier_goods">استلام بضاعة من مورد</option>
+              <option value="supplier_payment">دفعة لمورد</option>
+              <option value="customer_debt">دين زبون جديد</option>
+              <option value="customer_collection">تحصيل دين زبون</option>
+              <option value="note">ملاحظة الوردية</option>
+            </select>
+          </div>
+          <div id="shiftAmountWrap"><label for="shiftAmount">المبلغ (د.ل)</label><input id="shiftAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div>
+          <div><label for="shiftDate">التاريخ</label><input id="shiftDate" type="date"></div>
+          <div id="shiftCategoryWrap"><label for="shiftCategory">تصنيف المصروف</label><input id="shiftCategory" placeholder="مثلاً: كهرباء، نظافة، نقل"></div>
+          <div id="shiftSupplierWrap" hidden><label for="shiftSupplier">المورد</label><select id="shiftSupplier"><option value="">اختر المورد</option></select></div>
+          <div id="shiftCustomerWrap" hidden><label for="shiftCustomer">اسم الزبون</label><input id="shiftCustomer" placeholder="اسم الزبون"></div>
+          <div id="shiftPhoneWrap" hidden><label for="shiftPhone">رقم الهاتف</label><input id="shiftPhone" inputmode="tel" placeholder="اختياري"></div>
+          <div id="shiftDebtWrap" hidden><label for="shiftDebt">الدين المراد تحصيله</label><select id="shiftDebt"><option value="">اختر دين الزبون</option></select></div>
+        </div>
+        <label for="shiftDescription">البيان / الملاحظات</label>
+        <textarea id="shiftDescription" placeholder="اكتب التفاصيل..."></textarea>
+        <div class="shift-actions"><button type="button" id="saveShiftMovementButton">حفظ الحركة وترحيلها للحسابات</button></div>
+      </div>
+      <div class="shift-entry">
+        <h3 style="color:#d6b66f">حركات الوردية الحالية</h3>
+        <div id="shiftMovementsList" class="shift-list"></div>
+      </div>
+      <div class="shift-entry">
+        <h3 style="color:#d6b66f">تسليم وإغلاق الوردية</h3>
+        <div class="shift-grid">
+          <div><label for="shiftReceivedBy">اسم الموظف المستلم</label><input id="shiftReceivedBy" placeholder="اسم الموظف المستلم"></div>
+          <div><label for="shiftHandoverNotes">ملاحظات التسليم</label><textarea id="shiftHandoverNotes" placeholder="ملاحظات إضافية (اختياري)"></textarea></div>
+        </div>
+        <div class="shift-actions"><button type="button" id="closeShiftButton">إغلاق الوردية وإصدار التقرير</button></div>
+      </div>
+    </div>
+    <div id="shiftReceiptPreview" class="shift-receipt" hidden></div>
+  </section>
 </section>
 
 <section class="quick-access" aria-label="الوصول السريع للأقسام">
@@ -1903,10 +1969,13 @@ async function showDashboard(user){
  document.querySelector(".dashboard-lower").hidden = !fullAccess;
  document.getElementById("limitedRoleNotice").hidden = fullAccess;
  if (!fullAccess) {
+   const isShiftEmployee = profile.role === "shift_employee";
    document.getElementById("limitedRoleText").textContent =
-     profile.role === "system_supervisor"
-       ? "حساب مشرف النظام نشط. لا تظهر له البيانات المالية أو المرتبات. مساحة متابعة الورديات قيد التجهيز."
-       : "حساب الموظف نشط (" + (profile.shift === "morning" ? "الوردية الصباحية" : "الوردية المسائية") + "). لا تظهر له بيانات الإدارة أو المرتبات. مساحة تسجيل الوردية قيد التجهيز.";
+     isShiftEmployee
+       ? "هذه مساحة الوردية فقط. الحركات المعتمدة هنا تُرحّل مباشرة إلى الحسابات."
+       : "حساب مشرف النظام نشط. لا تظهر له البيانات المالية أو المرتبات.";
+   document.getElementById("shiftWorkspace").hidden = !isShiftEmployee;
+   if (isShiftEmployee) await initializeShiftWorkspace();
    return;
  }
  await loadDashboardStats();
@@ -6212,6 +6281,159 @@ document.getElementById("changePasswordForm")
 });
 
 checkSession();
+
+/* ===== AL-AQSA SHIFT WORKSPACE ===== */
+let aqsaShiftSession = null;
+let aqsaShiftCompanies = [];
+let aqsaShiftDebts = [];
+let aqsaShiftLastReceipt = null;
+
+async function callShiftAction(action,payload={}) {
+  const {data,error}=await db.functions.invoke("al-aqsa-shift",{body:{action,payload}});
+  if(error) throw new Error(error.message || "تعذر الاتصال بخدمة الوردية");
+  if(data?.error) throw new Error(data.error);
+  if(data?.success===false) throw new Error(data.error || "تعذر تنفيذ العملية");
+  return data || {};
+}
+function shiftToday(){return new Date().toISOString().slice(0,10);}
+function shiftEscape(value){
+ return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function shiftMoney(value){return Number(value||0).toLocaleString("ar-LY",{minimumFractionDigits:2,maximumFractionDigits:2})+" د.ل";}
+function setShiftNotice(message){document.getElementById("shiftNotice").textContent=message||"";}
+
+async function initializeShiftWorkspace(){
+ document.getElementById("shiftDate").value=shiftToday();
+ document.getElementById("shiftIdentity").textContent="تسجيل الحركات اليومية للوردية الحالية.";
+ document.getElementById("shiftMovementType").addEventListener("change",updateShiftMovementFields);
+ document.getElementById("startShiftButton").onclick=startShift;
+ document.getElementById("saveShiftMovementButton").onclick=saveShiftMovement;
+ document.getElementById("closeShiftButton").onclick=closeShift;
+ document.getElementById("printLastShiftButton").onclick=()=>printShiftReceipt(aqsaShiftLastReceipt);
+ updateShiftMovementFields();
+ await refreshShiftWorkspace();
+}
+async function refreshShiftWorkspace(){
+ setShiftNotice("جاري تحميل بيانات الوردية...");
+ try{
+  const data=await callShiftAction("load");
+  aqsaShiftSession=data.session||null;
+  aqsaShiftCompanies=data.companies||[];
+  aqsaShiftDebts=data.debts||[];
+  aqsaShiftLastReceipt=data.last_receipt||null;
+  populateShiftReferences();
+  const open=!!aqsaShiftSession && !aqsaShiftSession.ended_at;
+  document.getElementById("shiftState").textContent=open?"الوردية مفتوحة":"لا توجد وردية مفتوحة";
+  document.getElementById("startShiftButton").hidden=open;
+  document.getElementById("shiftEntryArea").hidden=!open;
+  document.getElementById("printLastShiftButton").hidden=!aqsaShiftLastReceipt;
+  document.getElementById("shiftReceiptPreview").hidden=true;
+  renderShiftMovements(data.movements||[]);
+  setShiftNotice(open?"الوردية جاهزة لتسجيل الحركات.":"ابدأ الوردية للبدء في تسجيل الحركات.");
+ }catch(e){setShiftNotice("تعذر تحميل الوردية: "+e.message);}
+}
+function populateShiftReferences(){
+ const supplier=document.getElementById("shiftSupplier");
+ supplier.innerHTML='<option value="">اختر المورد</option>'+aqsaShiftCompanies.map(c=>'<option value="'+shiftEscape(c.id)+'">'+shiftEscape(c.name)+'</option>').join("");
+ const debt=document.getElementById("shiftDebt");
+ debt.innerHTML='<option value="">اختر دين الزبون</option>'+aqsaShiftDebts.map(d=>'<option value="'+shiftEscape(d.id)+'">'+shiftEscape(d.customer_name)+' — متبقي '+shiftMoney(d.remaining)+'</option>').join("");
+}
+function updateShiftMovementFields(){
+ const type=document.getElementById("shiftMovementType").value;
+ const isNote=type==="note", isSupplier=type==="supplier_goods"||type==="supplier_payment";
+ const isNewDebt=type==="customer_debt", isCollection=type==="customer_collection";
+ document.getElementById("shiftAmountWrap").hidden=isNote;
+ document.getElementById("shiftCategoryWrap").hidden=type!=="shop_expense";
+ document.getElementById("shiftSupplierWrap").hidden=!isSupplier;
+ document.getElementById("shiftCustomerWrap").hidden=!isNewDebt;
+ document.getElementById("shiftPhoneWrap").hidden=!isNewDebt;
+ document.getElementById("shiftDebtWrap").hidden=!isCollection;
+}
+async function startShift(){
+ const button=document.getElementById("startShiftButton");button.disabled=true;
+ try{
+  const data=await callShiftAction("start");
+  aqsaShiftSession=data.session;
+  await refreshShiftWorkspace();
+ }catch(e){setShiftNotice("تعذر بدء الوردية: "+e.message);}
+ finally{button.disabled=false;}
+}
+async function saveShiftMovement(){
+ if(!aqsaShiftSession?.id){setShiftNotice("لا توجد وردية مفتوحة.");return;}
+ const type=document.getElementById("shiftMovementType").value;
+ const amount=Number(document.getElementById("shiftAmount").value||0);
+ const description=document.getElementById("shiftDescription").value.trim();
+ const details={};
+ if(type==="shop_expense") details.category=document.getElementById("shiftCategory").value.trim();
+ if(type==="supplier_goods"||type==="supplier_payment") details.company_id=document.getElementById("shiftSupplier").value;
+ if(type==="customer_debt"){
+  details.customer_name=document.getElementById("shiftCustomer").value.trim();
+  details.phone=document.getElementById("shiftPhone").value.trim();
+ }
+ if(type==="customer_collection") details.debt_id=document.getElementById("shiftDebt").value;
+ if(type!=="note"&&(!Number.isFinite(amount)||amount<=0)){setShiftNotice("أدخل مبلغاً صحيحاً أكبر من صفر.");return;}
+ if(type==="note"&&!description){setShiftNotice("اكتب الملاحظة أولاً.");return;}
+ if((type==="supplier_goods"||type==="supplier_payment")&&!details.company_id){setShiftNotice("اختر المورد.");return;}
+ if(type==="customer_debt"&&!details.customer_name){setShiftNotice("اكتب اسم الزبون.");return;}
+ if(type==="customer_collection"&&!details.debt_id){setShiftNotice("اختر الدين المراد تحصيله.");return;}
+ const button=document.getElementById("saveShiftMovementButton");button.disabled=true;
+ setShiftNotice("جاري حفظ الحركة وترحيلها...");
+ try{
+  await callShiftAction("record",{
+   session_id:aqsaShiftSession.id,movement_type:type,amount,
+   movement_date:document.getElementById("shiftDate").value||shiftToday(),
+   description,details,client_request_id:crypto.randomUUID()
+  });
+  document.getElementById("shiftAmount").value="";
+  document.getElementById("shiftDescription").value="";
+  document.getElementById("shiftCustomer").value="";
+  document.getElementById("shiftPhone").value="";
+  document.getElementById("shiftCategory").value="";
+  await refreshShiftWorkspace();
+  setShiftNotice("تم حفظ الحركة وترحيلها للحسابات بنجاح.");
+ }catch(e){setShiftNotice("لم يتم حفظ الحركة: "+e.message);}
+ finally{button.disabled=false;}
+}
+function renderShiftMovements(rows){
+ const names={shop_expense:"مصروف محل",supplier_goods:"استلام بضاعة",supplier_payment:"دفعة مورد",customer_debt:"دين زبون",customer_collection:"تحصيل دين",note:"ملاحظة"};
+ const list=document.getElementById("shiftMovementsList");
+ list.innerHTML=rows.length?rows.map(m=>'<div class="shift-item"><div><strong>'+shiftEscape(names[m.movement_type]||m.movement_type)+'</strong><div class="shift-muted">'+shiftEscape(m.description||"—")+'</div></div><strong>'+ (m.movement_type==="note"?"—":shiftMoney(m.amount)) +'</strong></div>').join(""):'<p class="shift-muted">لا توجد حركات مسجلة بعد.</p>';
+}
+async function closeShift(){
+ const received=document.getElementById("shiftReceivedBy").value.trim();
+ if(!received){setShiftNotice("اكتب اسم الموظف المستلم قبل إغلاق الوردية.");return;}
+ if(!confirm("هل تريد إغلاق الوردية وإصدار التقرير النهائي؟ بعد الإغلاق لن يمكن إضافة حركات."))return;
+ const button=document.getElementById("closeShiftButton");button.disabled=true;
+ try{
+  const data=await callShiftAction("close",{
+   session_id:aqsaShiftSession.id,
+   received_by:received,
+   handover_notes:document.getElementById("shiftHandoverNotes").value.trim()
+  });
+  aqsaShiftLastReceipt=data.receipt||null;
+  if(aqsaShiftLastReceipt) printShiftReceipt(aqsaShiftLastReceipt);
+  await refreshShiftWorkspace();
+  setShiftNotice("تم إغلاق الوردية وحفظ التقرير النهائي.");
+ }catch(e){setShiftNotice("تعذر إغلاق الوردية: "+e.message);}
+ finally{button.disabled=false;}
+}
+function printShiftReceipt(receipt){
+ if(!receipt){setShiftNotice("لا يوجد تقرير محفوظ للطباعة.");return;}
+ const totals=receipt.totals||{};
+ const lines=[
+  ["مصروفات المحل",totals.shop_expense],
+  ["بضاعة مستلمة",totals.supplier_goods],
+  ["دفعات الموردين",totals.supplier_payment],
+  ["ديون زبائن جديدة",totals.customer_debt],
+  ["تحصيل ديون زبائن",totals.customer_collection]
+ ];
+ const movements=(receipt.movements||[]).map(m=>'<div class="item"><span>'+shiftEscape(({shop_expense:"مصروف محل",supplier_goods:"استلام بضاعة",supplier_payment:"دفعة مورد",customer_debt:"دين زبون",customer_collection:"تحصيل دين",note:"ملاحظة"}[m.type]||m.type))+'<br>'+shiftEscape(m.description||"")+'</span><b>'+(m.type==="note"?"":shiftMoney(m.amount))+'</b></div>').join("");
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير وردية</title><style>@page{size:80mm auto;margin:0}*{box-sizing:border-box}body{width:72mm;margin:0 auto;padding:3mm 0;font-family:Tahoma,Arial,sans-serif;color:#000;font-size:9pt;line-height:1.55}.center{text-align:center}.title{font-size:15pt;font-weight:bold}.rule{border-top:1px dashed #333;margin:7px 0}.item{display:flex;justify-content:space-between;gap:5px;margin:5px 0;align-items:flex-start}.small{font-size:8pt}.total{font-weight:bold}.sign{margin-top:18px}</style></head><body><div class="center title">AL-AQSA</div><div class="center">تقرير نهاية الوردية</div><div class="rule"></div><div>رقم التقرير: '+shiftEscape(receipt.reference_no)+'</div><div>الموظف: '+shiftEscape(receipt.employee_name)+'</div><div>الوردية: '+shiftEscape(receipt.shift==="morning"?"صباحية":"مسائية")+'</div><div>البداية: '+shiftEscape(new Date(receipt.started_at).toLocaleString("ar-LY"))+'</div><div>النهاية: '+shiftEscape(new Date(receipt.ended_at).toLocaleString("ar-LY"))+'</div><div>المستلم: '+shiftEscape(receipt.received_by)+'</div><div class="rule"></div>'+lines.map(x=>'<div class="item total"><span>'+x[0]+'</span><b>'+shiftMoney(x[1])+'</b></div>').join("")+'<div class="rule"></div><strong>تفاصيل الحركات</strong>'+movements+'<div class="rule"></div><div>ملاحظات التسليم: '+shiftEscape(receipt.handover_notes||"لا يوجد")+'</div><div class="sign">توقيع المسلم: ______________</div><div>توقيع المستلم: ______________</div><div class="rule"></div><div class="center small">AL-AQSA MANAGEMENT · TH DIGITAL</div><script>window.onload=()=>{window.print();};<\/script></body></html>';
+ const win=window.open("","_blank","width=420,height=700");
+ if(!win){setShiftNotice("اسمح بفتح النوافذ المنبثقة لإتمام طباعة التقرير.");return;}
+ win.document.open();win.document.write(html);win.document.close();
+}
+
 </script>
 
 </body>
