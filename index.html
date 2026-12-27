@@ -855,11 +855,26 @@ button:disabled { cursor: wait; box-shadow: none; }
 <p>أدخل بيانات حسابك للدخول إلى النظام.</p>
 
 <form id="loginForm">
+<label for="loginMode">طريقة الدخول</label>
+<select id="loginMode" style="width:100%;padding:14px;margin:10px 0;background:#10151d;color:white;border:1px solid #526174;border-radius:8px">
+<option value="management">دخول الإدارة (المالك / المحاسب / المشرف)</option>
+<option value="shift">موظف وردية</option>
+</select>
+
+<div id="managementLoginFields">
 <input id="email" type="text"
  placeholder="اسم المستخدم أو البريد الإلكتروني" required autocomplete="username">
+</div>
+
+<div id="shiftLoginFields" hidden>
+<label for="shiftLoginEmployee">اختر اسم الموظف</label>
+<select id="shiftLoginEmployee" style="width:100%;padding:14px;margin:10px 0;background:#10151d;color:white;border:1px solid #526174;border-radius:8px">
+<option value="">جارٍ تحميل حسابات الورديات...</option>
+</select>
+</div>
 
 <input id="password" type="password"
- placeholder="كلمة المرور" required>
+ placeholder="كلمة المرور" required autocomplete="current-password">
 
 <button id="loginButton" type="submit">
 دخول النظام
@@ -1980,26 +1995,98 @@ async function showDashboard(user){
  }
  await loadDashboardStats();
 }
+const loginMode = document.getElementById("loginMode");
+const managementLoginFields = document.getElementById("managementLoginFields");
+const shiftLoginFields = document.getElementById("shiftLoginFields");
+const shiftLoginEmployee = document.getElementById("shiftLoginEmployee");
+let shiftLoginOptionsLoaded = false;
+
+async function loadShiftLoginOptions() {
+  shiftLoginEmployee.innerHTML = '<option value="">جارٍ تحميل حسابات الورديات...</option>';
+  const { data, error } = await db.functions.invoke("al-aqsa-login-options", { method: "GET" });
+  if (error || !data || !Array.isArray(data.employees)) {
+    shiftLoginEmployee.innerHTML = '<option value="">تعذر تحميل الحسابات، أعد المحاولة</option>';
+    shiftLoginOptionsLoaded = false;
+    return;
+  }
+  shiftLoginEmployee.innerHTML = '<option value="">اختر اسمك</option>';
+  data.employees.forEach(employee => {
+    const option = document.createElement("option");
+    option.value = employee.id;
+    option.textContent = employee.display_name +
+      (employee.shift === "morning" ? " — صباحية" : employee.shift === "evening" ? " — مسائية" : "");
+    option.dataset.username = employee.username;
+    shiftLoginEmployee.appendChild(option);
+  });
+  shiftLoginOptionsLoaded = true;
+  if (!data.employees.length) {
+    shiftLoginEmployee.innerHTML = '<option value="">لا توجد حسابات ورديات مفعّلة</option>';
+  }
+}
+
+loginMode.addEventListener("change", async () => {
+  const isShift = loginMode.value === "shift";
+  managementLoginFields.hidden = isShift;
+  shiftLoginFields.hidden = !isShift;
+  document.getElementById("email").required = !isShift;
+  shiftLoginEmployee.required = isShift;
+  if (isShift && !shiftLoginOptionsLoaded) await loadShiftLoginOptions();
+  message.textContent = "";
+});
+
 document.getElementById("loginForm")
 .addEventListener("submit", async function(e) {
-    e.preventDefault();
+  e.preventDefault();
+  const button = document.getElementById("loginButton");
+  button.disabled = true;
+  message.textContent = "جاري تسجيل الدخول...";
 
-    message.textContent = "جاري تسجيل الدخول...";
+  try {
+    const isShift = loginMode.value === "shift";
+    let email;
+    let selectedEmployeeId = null;
 
-    const loginValue = document.getElementById("email").value.trim();
-    const email = loginValue.includes("@")
-      ? loginValue
-      : loginValue.toLowerCase() + "@accounts.al-aqsa.internal";
+    if (isShift) {
+      const option = shiftLoginEmployee.selectedOptions[0];
+      if (!option || !option.value || !option.dataset.username) {
+        throw new Error("اختر اسم الموظف أولاً.");
+      }
+      selectedEmployeeId = option.value;
+      email = option.dataset.username.toLowerCase() + "@accounts.al-aqsa.internal";
+    } else {
+      const loginValue = document.getElementById("email").value.trim();
+      email = loginValue.includes("@")
+        ? loginValue
+        : loginValue.toLowerCase() + "@accounts.al-aqsa.internal";
+    }
+
     const password = document.getElementById("password").value;
-
     const { data, error } = await db.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(isShift
+      ? "تعذر تسجيل الدخول. تحقق من الاسم وكلمة المرور."
+      : error.message);
 
-    if (error) {
-        message.textContent = error.message;
-        return;
+    if (isShift) {
+      const { data: profile, error: profileError } = await db
+        .from("profiles")
+        .select("id, role")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (profileError || !profile ||
+          profile.role !== "shift_employee" ||
+          profile.id !== selectedEmployeeId) {
+        await db.auth.signOut();
+        throw new Error("تعذر التحقق من حساب الوردية المختار.");
+      }
     }
 
     await showDashboard(data.user);
+  } catch (error) {
+    message.textContent = error?.message || "تعذر تسجيل الدخول.";
+  } finally {
+    button.disabled = false;
+  }
 });
 
 async function loadAccountWorkers() {
