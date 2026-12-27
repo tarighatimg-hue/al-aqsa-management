@@ -874,7 +874,8 @@ button:disabled { cursor: wait; box-shadow: none; }
   <p>إنشاء حساب باسم مستخدم وكلمة مرور رقمية من 10 أرقام. لا تستخدم بريدك الشخصي هنا. لا تستخدم رمزاً قصيراً من 3 أرقام؛ تسجيل الدخول الحالي يتطلب 10 أرقام على الأقل.</p>
   <form id="accountCreationForm">
     <div class="grid">
-      <div><label for="newAccountName">اسم الموظف</label><input id="newAccountName" required placeholder="الاسم الكامل"></div>
+      <div id="newAccountWorkerWrap"><label for="newAccountWorker">اختيار الموظف المسجل</label><select id="newAccountWorker" required><option value="">جارٍ تحميل الموظفين...</option></select></div>
+      <div id="newAccountNameWrap" hidden><label for="newAccountName">اسم المشرف</label><input id="newAccountName" placeholder="الاسم الكامل"></div>
       <div><label for="newAccountUsername">اسم المستخدم</label><input id="newAccountUsername" required minlength="3" pattern="[a-zA-Z0-9_]{3,30}" placeholder="مثال: saeed" autocomplete="off"></div>
       <div><label for="newEmployeePassword">كلمة مرور الموظف</label><input id="newEmployeePassword" type="password" required minlength="10" maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="10 أرقام فقط" autocomplete="new-password"></div>
       <div><label for="newAccountRole">نوع الحساب</label><select id="newAccountRole"><option value="shift_employee">موظف وردية</option><option value="system_supervisor">مشرف النظام</option></select></div>
@@ -1893,6 +1894,9 @@ async function showDashboard(user){
 
  const canManageAccounts = ["owner", "system_supervisor"].includes(profile.role);
  document.getElementById("accountCreationPanel").hidden = !canManageAccounts;
+ if (canManageAccounts && document.getElementById("newAccountRole").value === "shift_employee") {
+   loadAccountWorkers();
+ }
  const fullAccess = ["owner", "accountant"].includes(profile.role);
  document.querySelector(".quick-access").hidden = !fullAccess;
  document.getElementById("dashboardOverview").hidden = !fullAccess;
@@ -1929,8 +1933,50 @@ document.getElementById("loginForm")
     await showDashboard(data.user);
 });
 
+async function loadAccountWorkers() {
+  const select = document.getElementById("newAccountWorker");
+  const notice = document.getElementById("accountCreationNotice");
+  if (!select) return;
+
+  select.innerHTML = '<option value="">جارٍ تحميل الموظفين...</option>';
+
+  const { data, error } = await db
+    .from("workers")
+    .select("id, full_name")
+    .eq("is_active", true)
+    .order("full_name");
+
+  if (error) {
+    select.innerHTML = '<option value="">تعذر تحميل قائمة الموظفين</option>';
+    if (notice) notice.textContent = "تعذر تحميل الموظفين: " + error.message;
+    return;
+  }
+
+  select.innerHTML = '<option value="">اختر الموظف</option>';
+  (data || []).forEach(worker => {
+    const option = document.createElement("option");
+    option.value = worker.id;
+    option.textContent = worker.full_name;
+    select.appendChild(option);
+  });
+
+  if (notice) {
+    notice.textContent = data && data.length
+      ? "اختر الموظف المسجل الذي تريد ربط حساب الدخول به."
+      : "لا يوجد موظفون نشطون.";
+  }
+}
+
 document.getElementById("newAccountRole").addEventListener("change", function() {
-  document.getElementById("newAccountShiftWrap").hidden = this.value !== "shift_employee";
+  const isShiftEmployee = this.value === "shift_employee";
+  document.getElementById("newAccountShiftWrap").hidden = !isShiftEmployee;
+  document.getElementById("newAccountWorkerWrap").hidden = !isShiftEmployee;
+  document.getElementById("newAccountNameWrap").hidden = isShiftEmployee;
+  document.getElementById("newAccountWorker").required = isShiftEmployee;
+  document.getElementById("newAccountName").required = !isShiftEmployee;
+  if (isShiftEmployee && document.getElementById("newAccountWorker").options.length <= 1) {
+    loadAccountWorkers();
+  }
 });
 
 document.getElementById("accountCreationForm").addEventListener("submit", async function(e) {
@@ -1945,13 +1991,18 @@ document.getElementById("accountCreationForm").addEventListener("submit", async 
     notice.textContent = "كلمة مرور الموظف يجب أن تتكون من 10 أرقام بالضبط.";
     return;
   }
+  const selectedRole = document.getElementById("newAccountRole").value;
   const payload = {
-    full_name: document.getElementById("newAccountName").value.trim(),
+    full_name: selectedRole === "shift_employee"
+      ? ""
+      : document.getElementById("newAccountName").value.trim(),
     username: document.getElementById("newAccountUsername").value.trim().toLowerCase(),
     password: employeePassword,
-    role: document.getElementById("newAccountRole").value,
-    shift: document.getElementById("newAccountRole").value === "shift_employee"
-      ? document.getElementById("newAccountShift").value : null
+    role: selectedRole,
+    shift: selectedRole === "shift_employee"
+      ? document.getElementById("newAccountShift").value : null,
+    worker_id: selectedRole === "shift_employee"
+      ? document.getElementById("newAccountWorker").value : null
   };
   const { data, error } = await db.functions.invoke("create-employee", { body: payload });
   button.disabled = false;
@@ -1961,7 +2012,7 @@ document.getElementById("accountCreationForm").addEventListener("submit", async 
   }
   notice.textContent = "تم إنشاء حساب " + data.full_name + " باسم المستخدم " + data.username + ".";
   this.reset();
-  document.getElementById("newAccountShiftWrap").hidden = false;
+  document.getElementById("newAccountRole").dispatchEvent(new Event("change"));
 });
 
 document.getElementById("logoutButton")
