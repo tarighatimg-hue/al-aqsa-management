@@ -876,7 +876,7 @@ button:disabled { cursor: wait; box-shadow: none; }
     <div class="grid">
       <div><label for="newAccountName">اسم الموظف</label><input id="newAccountName" required placeholder="الاسم الكامل"></div>
       <div><label for="newAccountUsername">اسم المستخدم</label><input id="newAccountUsername" required minlength="3" pattern="[a-zA-Z0-9_]{3,30}" placeholder="مثال: saeed" autocomplete="off"></div>
-      <div><label for="newAccountPassword">كلمة المرور</label><input id="newAccountPassword" type="password" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="6 أرقام فقط" autocomplete="new-password"></div>
+      <div><label for="newAccountPassword">كلمة المرور</label><input id="newAccountPassword" type="password" required minlength="10" maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="10 أرقام فقط" autocomplete="new-password"></div>
       <div><label for="newAccountRole">نوع الحساب</label><select id="newAccountRole"><option value="shift_employee">موظف وردية</option><option value="system_supervisor">مشرف النظام</option></select></div>
       <div id="newAccountShiftWrap"><label for="newAccountShift">الوردية</label><select id="newAccountShift"><option value="morning">صباحية</option><option value="evening">مسائية</option></select></div>
     </div>
