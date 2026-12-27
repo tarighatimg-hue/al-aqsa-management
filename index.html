@@ -5741,7 +5741,7 @@ async function loadSimplePayrollHistory(workerId) {
 
     const { data: payments, error: paymentError } = await db
         .from("aqsa_payroll_payments")
-        .select("payroll_id, amount, payment_date, received_by")
+        .select("id, payroll_id, amount, payment_date, received_by")
         .in("payroll_id", ids)
         .order("payment_date", { ascending: false });
 
@@ -5814,10 +5814,19 @@ async function loadSimplePayrollHistory(workerId) {
 
                     const paymentDetails = periodPayments.length
                         ? periodPayments.map(item => `
-                            <div style="margin:3px 0;white-space:nowrap">
+                            <div style="margin:5px 0;padding:6px;border-bottom:1px solid #34404d;white-space:nowrap">
                                 ${safeText(item.payment_date || "تاريخ غير محدد")}
                                 — ${simplePayrollMoney(item.amount)}
                                 — المستلم: ${safeText(item.received_by || "غير محدد")}
+                                <button type="button"
+                                    data-delete-payroll-payment="${safeText(item.id)}"
+                                    data-payroll-id="${safeText(p.id)}"
+                                    data-worker-id="${safeText(workerId)}"
+                                    data-period-year="${Number(p.period_year)}"
+                                    data-period-month="${Number(p.period_month)}"
+                                    style="margin-right:8px;background:#8b3030;color:#fff;border:0;border-radius:5px;padding:4px 8px;cursor:pointer">
+                                    حذف التسليم
+                                </button>
                             </div>
                         `).join("")
                         : "لا توجد دفعات مسجلة";
@@ -5843,6 +5852,93 @@ async function loadSimplePayrollHistory(workerId) {
         </div>
     `;
 }
+
+
+// حذف عملية تسليم راتب واحدة مع تحديث الرصيد تلقائياً.
+document.getElementById("simplePayrollHistory")
+.addEventListener("click", async function(event) {
+    const button = event.target.closest("[data-delete-payroll-payment]");
+    if (!button) return;
+
+    const paymentId = button.dataset.deletePayrollPayment;
+    const payrollId = button.dataset.payrollId;
+    const workerId = button.dataset.workerId;
+    const year = Number(button.dataset.periodYear);
+    const month = Number(button.dataset.periodMonth);
+
+    if (!confirm("هل تريد حذف عملية تسليم الراتب هذه؟ سيعود المبلغ إلى الرصيد المستحق، ولن تتأثر بقية عمليات التسليم.")) {
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+        // منع تعديل دفعة قديمة إذا كانت هناك دورة أحدث تعتمد على رصيدها المرحّل.
+        const { data: laterPeriods, error: laterError } = await db
+            .from("aqsa_payroll_periods")
+            .select("id")
+            .eq("worker_id", workerId)
+            .or("period_year.gt." + year + ",and(period_year.eq." + year + ",period_month.gt." + month + ")")
+            .limit(1);
+
+        if (laterError) throw laterError;
+        if (laterPeriods && laterPeriods.length) {
+            alert("لا يمكن حذف تسليم من دورة قديمة لها دورة مرتبات أحدث؛ حفاظاً على صحة الأرصدة المرحلة.");
+            button.disabled = false;
+            return;
+        }
+
+        const { error: deleteError } = await db
+            .from("aqsa_payroll_payments")
+            .delete()
+            .eq("id", paymentId)
+            .eq("payroll_id", payrollId);
+
+        if (deleteError) throw deleteError;
+
+        // إعادة حساب المصروف والمتبقي من الدفعات الباقية.
+        const { data: period, error: periodError } = await db
+            .from("aqsa_payroll_periods")
+            .select("id, net_amount")
+            .eq("id", payrollId)
+            .single();
+
+        if (periodError) throw periodError;
+
+        const { data: remainingPayments, error: remainingError } = await db
+            .from("aqsa_payroll_payments")
+            .select("amount")
+            .eq("payroll_id", payrollId);
+
+        if (remainingError) throw remainingError;
+
+        const paidTotal = (remainingPayments || []).reduce(
+            (sum, item) => sum + Number(item.amount || 0), 0
+        );
+        const netTotal = Number(period.net_amount || 0);
+
+        const { error: updateError } = await db
+            .from("aqsa_payroll_periods")
+            .update({
+                amount_due: Math.max(netTotal - paidTotal, 0),
+                closing_employee_debt: Math.max(paidTotal - netTotal, 0)
+            })
+            .eq("id", payrollId);
+
+        if (updateError) throw updateError;
+
+        const employeeSelect = document.getElementById("simplePayrollEmployee");
+        if (employeeSelect && String(employeeSelect.value) === String(workerId)) {
+            await loadSimplePayrollAccount();
+        }
+
+        await loadSimplePayrollHistory(workerId);
+        alert("تم حذف عملية التسليم الخاطئة وتحديث رصيد المرتب.");
+    } catch (error) {
+        alert("تعذر حذف عملية التسليم: " + error.message);
+        button.disabled = false;
+    }
+});
 
 
 // تواريخ افتراضية
