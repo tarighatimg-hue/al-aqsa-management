@@ -6325,7 +6325,11 @@ async function refreshShiftWorkspace(){
   const open=!!aqsaShiftSession && !aqsaShiftSession.ended_at;
   document.getElementById("shiftState").textContent=open?"الوردية مفتوحة":"لا توجد وردية مفتوحة";
   document.getElementById("startShiftButton").hidden=open;
-  document.getElementById("shiftEntryArea").hidden=!open;
+  document.getElementById("shiftEntryArea").hidden=false;
+  const shiftPanels=document.getElementById("shiftEntryArea").children;
+  if(shiftPanels[0]) shiftPanels[0].hidden=!open;
+  if(shiftPanels[1]) shiftPanels[1].hidden=false;
+  if(shiftPanels[2]) shiftPanels[2].hidden=!open;
   document.getElementById("printLastShiftButton").hidden=!aqsaShiftLastReceipt;
   document.getElementById("shiftReceiptPreview").hidden=true;
   window.aqsaShiftMovementRows=data.movements||[];
