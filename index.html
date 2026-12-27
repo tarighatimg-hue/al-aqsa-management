@@ -871,12 +871,12 @@ button:disabled { cursor: wait; box-shadow: none; }
 
 <section id="accountCreationPanel" class="panel" hidden style="max-width:100%;margin:20px 0">
   <h2 style="color:#d6b66f">إنشاء حساب موظف</h2>
-  <p>إنشاء حساب باسم مستخدم وكلمة مرور. لا تستخدم بريدك الشخصي هنا.</p>
+  <p>إنشاء حساب باسم مستخدم وكلمة مرور رقمية من 10 أرقام. لا تستخدم بريدك الشخصي هنا. لا تستخدم رمزاً قصيراً من 3 أرقام؛ تسجيل الدخول الحالي يتطلب 10 أرقام على الأقل.</p>
   <form id="accountCreationForm">
     <div class="grid">
       <div><label for="newAccountName">اسم الموظف</label><input id="newAccountName" required placeholder="الاسم الكامل"></div>
       <div><label for="newAccountUsername">اسم المستخدم</label><input id="newAccountUsername" required minlength="3" pattern="[a-zA-Z0-9_]{3,30}" placeholder="مثال: saeed" autocomplete="off"></div>
-      <div><label for="newAccountPassword">رمز دخول الموظف (PIN)</label><input id="newAccountPassword" type="password" required minlength="3" maxlength="3" pattern="[0-9]{3}" inputmode="numeric" placeholder="3 أرقام فقط" autocomplete="new-password"></div>
+      <div><label for="newEmployeePassword">كلمة مرور الموظف</label><input id="newEmployeePassword" type="password" required minlength="10" maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="10 أرقام فقط" autocomplete="new-password"></div>
       <div><label for="newAccountRole">نوع الحساب</label><select id="newAccountRole"><option value="shift_employee">موظف وردية</option><option value="system_supervisor">مشرف النظام</option></select></div>
       <div id="newAccountShiftWrap"><label for="newAccountShift">الوردية</label><select id="newAccountShift"><option value="morning">صباحية</option><option value="evening">مسائية</option></select></div>
     </div>
@@ -1939,10 +1939,16 @@ document.getElementById("accountCreationForm").addEventListener("submit", async 
   const button = document.getElementById("createAccountButton");
   button.disabled = true;
   notice.textContent = "جارٍ إنشاء الحساب...";
+  const employeePassword = document.getElementById("newEmployeePassword").value;
+  if (!/^[0-9]{10}$/.test(employeePassword)) {
+    button.disabled = false;
+    notice.textContent = "كلمة مرور الموظف يجب أن تتكون من 10 أرقام بالضبط.";
+    return;
+  }
   const payload = {
     full_name: document.getElementById("newAccountName").value.trim(),
     username: document.getElementById("newAccountUsername").value.trim().toLowerCase(),
-    password: document.getElementById("newAccountPassword").value,
+    password: employeePassword,
     role: document.getElementById("newAccountRole").value,
     shift: document.getElementById("newAccountRole").value === "shift_employee"
       ? document.getElementById("newAccountShift").value : null
