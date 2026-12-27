@@ -930,7 +930,6 @@ button:disabled { cursor: wait; box-shadow: none; }
           </div>
           <div id="shiftAmountWrap"><label for="shiftAmount">المبلغ (د.ل)</label><input id="shiftAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div>
           <div><label for="shiftDate">التاريخ</label><input id="shiftDate" type="date"></div>
-          <div id="shiftCategoryWrap"><label for="shiftCategory">تصنيف المصروف</label><input id="shiftCategory" placeholder="مثلاً: كهرباء، نظافة، نقل"></div>
           <div id="shiftSupplierWrap" hidden><label for="shiftSupplier">المورد</label><select id="shiftSupplier"><option value="">اختر المورد</option></select></div>
           <div id="shiftCustomerWrap" hidden><label for="shiftCustomer">اسم الزبون</label><input id="shiftCustomer" placeholder="اسم الزبون"></div>
           <div id="shiftPhoneWrap" hidden><label for="shiftPhone">رقم الهاتف</label><input id="shiftPhone" inputmode="tel" placeholder="اختياري"></div>
@@ -6364,7 +6363,6 @@ async function saveShiftMovement(){
  const amount=Number(document.getElementById("shiftAmount").value||0);
  const description=document.getElementById("shiftDescription").value.trim();
  const details={};
- if(type==="shop_expense") details.category=document.getElementById("shiftCategory").value.trim();
  if(type==="supplier_goods"||type==="supplier_payment") details.company_id=document.getElementById("shiftSupplier").value;
  if(type==="customer_debt"){
   details.customer_name=document.getElementById("shiftCustomer").value.trim();
@@ -6388,7 +6386,6 @@ async function saveShiftMovement(){
   document.getElementById("shiftDescription").value="";
   document.getElementById("shiftCustomer").value="";
   document.getElementById("shiftPhone").value="";
-  document.getElementById("shiftCategory").value="";
   await refreshShiftWorkspace();
   setShiftNotice("تم حفظ الحركة وترحيلها للحسابات بنجاح.");
  }catch(e){setShiftNotice("لم يتم حفظ الحركة: "+e.message);}
