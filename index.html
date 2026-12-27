@@ -929,6 +929,7 @@ button:disabled { cursor: wait; box-shadow: none; }
             </select>
           </div>
           <div id="shiftAmountWrap"><label for="shiftAmount">المبلغ (د.ل)</label><input id="shiftAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div>
+          <div id="shiftCategoryWrap"><label for="shiftCategory">تصنيف المصروف</label><input id="shiftCategory" placeholder="كهرباء، نظافة، نقل..."></div>
           <div><label for="shiftDate">التاريخ</label><input id="shiftDate" type="date"></div>
           <div id="shiftSupplierWrap" hidden><label for="shiftSupplier">المورد</label><select id="shiftSupplier"><option value="">اختر المورد</option></select></div>
           <div id="shiftCustomerWrap" hidden><label for="shiftCustomer">اسم الزبون</label><input id="shiftCustomer" placeholder="اسم الزبون"></div>
@@ -6343,6 +6344,7 @@ function updateShiftMovementFields(){
  const isNewDebt=type==="customer_debt", isCollection=type==="customer_collection";
  document.getElementById("shiftAmountWrap").hidden=isNote;
  document.getElementById("shiftCategoryWrap").hidden=type!=="shop_expense";
+ document.getElementById("shiftCategoryWrap").hidden=type!=="shop_expense";
  document.getElementById("shiftSupplierWrap").hidden=!isSupplier;
  document.getElementById("shiftCustomerWrap").hidden=!isNewDebt;
  document.getElementById("shiftPhoneWrap").hidden=!isNewDebt;
@@ -6363,6 +6365,7 @@ async function saveShiftMovement(){
  const amount=Number(document.getElementById("shiftAmount").value||0);
  const description=document.getElementById("shiftDescription").value.trim();
  const details={};
+ if(type==="shop_expense") details.category=document.getElementById("shiftCategory").value.trim();
  if(type==="supplier_goods"||type==="supplier_payment") details.company_id=document.getElementById("shiftSupplier").value;
  if(type==="customer_debt"){
   details.customer_name=document.getElementById("shiftCustomer").value.trim();
@@ -6371,6 +6374,7 @@ async function saveShiftMovement(){
  if(type==="customer_collection") details.debt_id=document.getElementById("shiftDebt").value;
  if(type!=="note"&&(!Number.isFinite(amount)||amount<=0)){setShiftNotice("أدخل مبلغاً صحيحاً أكبر من صفر.");return;}
  if(type==="note"&&!description){setShiftNotice("اكتب الملاحظة أولاً.");return;}
+ if(type==="shop_expense"&&!details.category){setShiftNotice("حدد تصنيف المصروف.");return;}
  if((type==="supplier_goods"||type==="supplier_payment")&&!details.company_id){setShiftNotice("اختر المورد.");return;}
  if(type==="customer_debt"&&!details.customer_name){setShiftNotice("اكتب اسم الزبون.");return;}
  if(type==="customer_collection"&&!details.debt_id){setShiftNotice("اختر الدين المراد تحصيله.");return;}
@@ -6386,6 +6390,7 @@ async function saveShiftMovement(){
   document.getElementById("shiftDescription").value="";
   document.getElementById("shiftCustomer").value="";
   document.getElementById("shiftPhone").value="";
+  document.getElementById("shiftCategory").value="";
   await refreshShiftWorkspace();
   setShiftNotice("تم حفظ الحركة وترحيلها للحسابات بنجاح.");
  }catch(e){setShiftNotice("لم يتم حفظ الحركة: "+e.message);}
