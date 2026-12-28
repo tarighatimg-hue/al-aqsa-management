@@ -6535,6 +6535,8 @@ async function closeShift(){
  if(!received){setShiftNotice("اكتب اسم الموظف المستلم قبل إغلاق الوردية.");return;}
  if(!confirm("هل تريد إغلاق الوردية وإصدار التقرير النهائي؟ بعد الإغلاق لن يمكن إضافة حركات."))return;
  const button=document.getElementById("closeShiftButton");button.disabled=true;
+ // افتح نافذة الطباعة أثناء ضغطة المستخدم حتى لا يحظرها المتصفح بعد انتظار الخادم.
+ const printWindow=window.open("","_blank","width=420,height=700");
  try{
   const data=await callShiftAction("close",{
    session_id:aqsaShiftSession.id,
@@ -6542,14 +6544,20 @@ async function closeShift(){
    handover_notes:document.getElementById("shiftHandoverNotes").value.trim()
   });
   aqsaShiftLastReceipt=data.receipt||null;
-  if(aqsaShiftLastReceipt) printShiftReceipt(aqsaShiftLastReceipt);
+  if(aqsaShiftLastReceipt){
+   if(printWindow) printShiftReceipt(aqsaShiftLastReceipt,printWindow);
+   else setShiftNotice("أُغلقت الوردية وحُفظ التقرير. اسمح بالنوافذ المنبثقة ثم اضغط «إعادة طباعة آخر تقرير».");
+  }else if(printWindow){printWindow.close();}
   await refreshShiftWorkspace();
-  setShiftNotice("تم إغلاق الوردية وحفظ التقرير النهائي.");
- }catch(e){setShiftNotice("تعذر إغلاق الوردية: "+e.message);}
- finally{button.disabled=false;}
+  if(!printWindow) setShiftNotice("تم إغلاق الوردية وحفظ التقرير. اضغط «إعادة طباعة آخر تقرير» بعد السماح بالنوافذ المنبثقة.");
+  else setShiftNotice("تم إغلاق الوردية وحفظ التقرير النهائي.");
+ }catch(e){
+  if(printWindow) printWindow.close();
+  setShiftNotice("تعذر إغلاق الوردية: "+e.message);
+ }finally{button.disabled=false;}
 }
-function printShiftReceipt(receipt){
- if(!receipt){setShiftNotice("لا يوجد تقرير محفوظ للطباعة.");return;}
+function printShiftReceipt(receipt,targetWindow=null){
+ if(!receipt){setShiftNotice("لا يوجد تقرير محفوظ للطباعة.");if(targetWindow)targetWindow.close();return;}
  const totals=receipt.totals||{};
  const lines=[
   ["مصروفات المحل",totals.shop_expense],
@@ -6559,10 +6567,11 @@ function printShiftReceipt(receipt){
   ["تحصيل ديون زبائن",totals.customer_collection]
  ];
  const movements=(receipt.movements||[]).map(m=>'<div class="item"><span>'+shiftEscape(({shop_expense:"مصروف محل",supplier_goods:"استلام بضاعة",supplier_payment:"دفعة مورد",customer_debt:"دين زبون",customer_collection:"تحصيل دين",note:"ملاحظة"}[m.type]||m.type))+'<br>'+shiftEscape(m.description||"")+'</span><b>'+(m.type==="note"?"":shiftMoney(m.amount))+'</b></div>').join("");
- const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير وردية</title><style>@page{size:80mm auto;margin:0}*{box-sizing:border-box}body{width:72mm;margin:0 auto;padding:3mm 0;font-family:Tahoma,Arial,sans-serif;color:#000;font-size:9pt;line-height:1.55}.center{text-align:center}.title{font-size:15pt;font-weight:bold}.rule{border-top:1px dashed #333;margin:7px 0}.item{display:flex;justify-content:space-between;gap:5px;margin:5px 0;align-items:flex-start}.small{font-size:8pt}.total{font-weight:bold}.sign{margin-top:18px}</style></head><body><div class="center title">AL-AQSA</div><div class="center">تقرير نهاية الوردية</div><div class="rule"></div><div>رقم التقرير: '+shiftEscape(receipt.reference_no)+'</div><div>الموظف: '+shiftEscape(receipt.employee_name)+'</div><div>الوردية: '+shiftEscape(receipt.shift==="morning"?"صباحية":"مسائية")+'</div><div>البداية: '+shiftEscape(new Date(receipt.started_at).toLocaleString("ar-LY"))+'</div><div>النهاية: '+shiftEscape(new Date(receipt.ended_at).toLocaleString("ar-LY"))+'</div><div>المستلم: '+shiftEscape(receipt.received_by)+'</div><div class="rule"></div>'+lines.map(x=>'<div class="item total"><span>'+x[0]+'</span><b>'+shiftMoney(x[1])+'</b></div>').join("")+'<div class="rule"></div><strong>تفاصيل الحركات</strong>'+movements+'<div class="rule"></div><div>ملاحظات التسليم: '+shiftEscape(receipt.handover_notes||"لا يوجد")+'</div><div class="sign">توقيع المسلم: ______________</div><div>توقيع المستلم: ______________</div><div class="rule"></div><div class="center small">AL-AQSA MANAGEMENT · TH DIGITAL</div><script>window.onload=()=>{window.print();};<\/script></body></html>';
- const win=window.open("","_blank","width=420,height=700");
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير وردية</title><style>@page{size:80mm auto;margin:0}*{box-sizing:border-box}body{width:72mm;margin:0 auto;padding:3mm 0;font-family:Tahoma,Arial,sans-serif;color:#000;font-size:9pt;line-height:1.55}.center{text-align:center}.title{font-size:15pt;font-weight:bold}.rule{border-top:1px dashed #333;margin:7px 0}.item{display:flex;justify-content:space-between;gap:5px;margin:5px 0;align-items:flex-start}.small{font-size:8pt}.total{font-weight:bold}.sign{margin-top:18px}</style></head><body><div class="center title">AL-AQSA</div><div class="center">تقرير نهاية الوردية</div><div class="rule"></div><div>رقم التقرير: '+shiftEscape(receipt.reference_no)+'</div><div>الموظف: '+shiftEscape(receipt.employee_name)+'</div><div>الوردية: '+shiftEscape(receipt.shift==="morning"?"صباحية":"مسائية")+'</div><div>البداية: '+shiftEscape(new Date(receipt.started_at).toLocaleString("ar-LY"))+'</div><div>النهاية: '+shiftEscape(new Date(receipt.ended_at).toLocaleString("ar-LY"))+'</div><div>المستلم: '+shiftEscape(receipt.received_by)+'</div><div class="rule"></div>'+lines.map(x=>'<div class="item total"><span>'+x[0]+'</span><b>'+shiftMoney(x[1])+'</b></div>').join("")+'<div class="rule"></div><strong>تفاصيل الحركات</strong>'+movements+'<div class="rule"></div><div>ملاحظات التسليم: '+shiftEscape(receipt.handover_notes||"لا يوجد")+'</div><div class="sign">توقيع المسلم: ______________</div><div>توقيع المستلم: ______________</div><div class="rule"></div><div class="center small">AL-AQSA MANAGEMENT · TH DIGITAL</div></body></html>';
+ const win=targetWindow||window.open("","_blank","width=420,height=700");
  if(!win){setShiftNotice("اسمح بفتح النوافذ المنبثقة لإتمام طباعة التقرير.");return;}
  win.document.open();win.document.write(html);win.document.close();
+ setTimeout(()=>{try{win.focus();win.print();}catch(e){setShiftNotice("تعذر فتح نافذة الطباعة: "+e.message);}},500);
 }
 
 </script>
